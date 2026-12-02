@@ -1,11 +1,15 @@
 /* --- Hero film: the intro video, looping and muted, in place of the old teaser --- */
 
-/* the film brings its own frame (a rounded card in a thin rim, dark or light by scene); the video is
-   enlarged just enough that the rim falls outside the box, which shows only the card inside it */
+/* The film's own rim (18 px of 1080, black in the light scenes) is cut out of the file itself
+   (crop 1856x1044+32+18 of the 1080p master, scaled to 720p; same for the posters). It used to be pushed
+   out of view with scale: 1.04, but Safari does not clip a scaled video to a rounded box, so on iPhones the
+   film spilled over the bottom edge and showed the black rim. Now nothing overflows, and the video rounds
+   its own corners as well. */
 .hero-film {
   max-width: 760px;
   background: var(--surface-hero);
   border: 0;
+  isolation: isolate;
 }
 
 .hero-video {
@@ -13,8 +17,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* the rim is 18 of 1080 px at the top and bottom: 1 / (1 - 2 * 18 / 1080) = 1.034, plus a hair */
-  scale: 1.04;
+  border-radius: inherit;
   pointer-events: none;
 }
 

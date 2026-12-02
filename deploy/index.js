@@ -44,6 +44,63 @@ if (menuToggle && mobileNav) {
   });
 }
 
+// Phones: the bar starts clean, as plain marks on the page, and gathers itself as the page scrolls, timed
+// like the v4 header (header-morph.js). It runs over a fifth of a screen of scrolling and follows the scroll,
+// so it stops wherever the scrolling stops. The logo and the marks rise early and settle softly (ease-out;
+// CS / EN and the menu a beat after the logo). A soft blurred top comes first, so whatever scrolls under has
+// no hard edge; the bar's own fill and line take over at the end. index.css reads --rise, --rise2, --soft and
+// --bar. Reduced motion: the two states swap without the travel. With the menu open it is a full bar.
+const siteHeader = document.querySelector('.site-header');
+
+if (siteHeader) {
+  const phoneBar = window.matchMedia('(max-width: 760px)');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const smooth = (a, b, v) => {
+    const t = clamp01((v - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  };
+  const easeOut = (t) => 1 - (1 - t) ** 3;
+  // "Kontaktujte nás" joins the bar once the hero's own contact link has gone under it, as the v4 header's
+  // buttons do: a short entrance of its own (CSS), not tied to the scroll, with some slack so it cannot
+  // flicker at the edge. Pages without a contact link in the hero show it in the bar all along.
+  const heroContact = document.querySelector('.hero-actions a[href$="#contact"]');
+  const tucked = window.matchMedia('(max-width: 1000px)');
+  let contactIn = false;
+  let barQueued = false;
+  const updateBar = () => {
+    barQueued = false;
+    const menuOpen = menuToggle?.getAttribute('aria-expanded') === 'true';
+    const range = Math.min(180, Math.max(110, window.innerHeight * 0.22));
+    let p = clamp01(window.scrollY / range);
+    if (!phoneBar.matches || menuOpen) p = 1;
+    else if (still.matches) p = window.scrollY > 24 ? 1 : 0;
+    const hard = smooth(0.7, 1, p);
+    const soft = smooth(0, 0.16, p) * (1 - hard);
+    const set = (name, v) => siteHeader.style.setProperty(name, v.toFixed(3));
+    set('--rise', easeOut(p));
+    set('--rise2', easeOut(clamp01((p - 0.06) / 0.94)));
+    set('--soft', soft);
+    set('--bar', hard);
+    siteHeader.classList.toggle('bar-clean', hard < 1);
+    siteHeader.classList.toggle('bar-soft', soft > 0.001);
+    if (heroContact && tucked.matches) {
+      const below = heroContact.getBoundingClientRect().bottom;
+      const edge = siteHeader.getBoundingClientRect().bottom;
+      contactIn = below < edge || (contactIn && below < edge + 28);
+    }
+    siteHeader.classList.toggle('contact-out', Boolean(heroContact) && tucked.matches && !contactIn);
+  };
+  window.addEventListener('scroll', () => {
+    if (barQueued) return;
+    barQueued = true;
+    requestAnimationFrame(updateBar);
+  }, { passive: true });
+  phoneBar.addEventListener?.('change', updateBar);
+  if (menuToggle) new MutationObserver(updateBar).observe(menuToggle, { attributes: true, attributeFilter: ['aria-expanded'] });
+  updateBar();
+}
+
 // Language switcher dropdown
 const langSwitch = document.getElementById('langSwitch');
 const langToggle = document.getElementById('langToggle');
@@ -303,54 +360,14 @@ const viewerSwitch = document.getElementById('viewerSwitch');
 if (viewerFrame) {
   const viewerIframe = viewerFrame.querySelector('.demo-viewer');
   const viewerLoadingStatus = viewerFrame.querySelector('.viewer-loading-status');
-  const viewerHint = viewerFrame.querySelector('.viewer-hint');
-  const VIEWER_HINT_SEEN_KEY = 'scanity-viewer-hint-seen';
-
-  // Storage can be blocked outright (strict privacy settings throw on any access); the hint
-  // then simply shows on each visit instead of breaking the viewer's load handler.
-  const hintSeen = () => {
-    try {
-      return localStorage.getItem(VIEWER_HINT_SEEN_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  };
-  const rememberHintSeen = () => {
-    try {
-      localStorage.setItem(VIEWER_HINT_SEEN_KEY, 'true');
-    } catch {
-      // not remembered: shown again next visit
-    }
-  };
-
+  // names the scene (data-scene) for a still before the viewer loads: the one in the embed's address on
+  // pages with a single scene, the chosen tab where there are several (below). The stills are off for now
+  // (the Scanity mark stands in, index.css); assets/demo keeps them for when they return.
+  viewerFrame.dataset.scene = new URL(viewerIframe.dataset.src, location.href).searchParams.get('id') || '';
+  // (the drag and pinch hints are gone, the user's call 2026-12-02: the viewer explains itself)
   viewerIframe.addEventListener('load', () => {
     viewerFrame.classList.remove('is-loading');
     if (viewerLoadingStatus) viewerLoadingStatus.textContent = '';
-
-    // First-time visitors don't know the embed is a real, orbitable 3D capture
-    // rather than a static image or video, so a one-time nudge teaches the
-    // drag/scroll controls right as the model appears. This 'load' event fires
-    // once the viewer's own page has booted, well before the splat itself has
-    // finished streaming in (that part runs its own progress UI inside the
-    // cross-origin iframe, invisible to us) -- so the hint is given a long
-    // leash before it times out, on top of clearing the moment the visitor
-    // actually touches the viewer. Never shown again once seen once, across
-    // scans and across visits.
-    if (viewerHint && !hintSeen()) {
-      viewerHint.classList.add('is-visible');
-      const dismissHint = () => {
-        viewerHint.classList.remove('is-visible');
-        rememberHintSeen();
-        window.removeEventListener('pointerdown', onFramePointerDown, true);
-      };
-      // Cross-origin iframes still report as the event target for a pointerdown
-      // that lands on them, even though the page inside can't be inspected.
-      const onFramePointerDown = (event) => {
-        if (event.target === viewerIframe) dismissHint();
-      };
-      window.addEventListener('pointerdown', onFramePointerDown, true);
-      setTimeout(dismissHint, 18000);
-    }
   });
 
   const loadViewerSrc = (src) => {
@@ -382,7 +399,7 @@ if (viewerFrame) {
         b.tabIndex = b === btn ? 0 : -1;
       });
 
-      // names the scene for the still shown before the viewer loads (phones, index.css)
+      // the scene for a still before the viewer loads (see data-scene above)
       viewerFrame.dataset.scene = btn.dataset.id;
       const src = `${VIEWER_BASE}/?id=${btn.dataset.id}`;
       if (viewerFrame.classList.contains('is-loaded')) {

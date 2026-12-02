@@ -1065,16 +1065,17 @@ h1, h2, h3, p {
   display: block;
 }
 
+/* under the Scanity mark (the backdrop below), not on top of it */
 .viewer-launch {
   position: absolute;
   z-index: 2;
-  top: 50%;
+  bottom: 12%;
   left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   background: none;
   border: 0;
   color: var(--ink);
@@ -1109,52 +1110,21 @@ h1, h2, h3, p {
   gap: 6px;
 }
 
-.viewer-launch-hint {
-  color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 500;
-}
-
 .demo-viewer-frame.is-loaded .viewer-launch {
   display: none;
 }
 
-/* One-time nudge teaching the orbit/zoom controls right after the viewer loads,
-   since the iframe is a real embed we don't control and can't rely on it to
-   surface its own affordance. Auto-dismisses (see index.js) so returning
-   visitors who already know the controls aren't shown it again. */
-.viewer-hint {
+/* Until the viewer loads: the Scanity mark, large and faint, in a grey blend (the user, 2026-12-02).
+   Stills of the scans may come back later; assets/demo keeps them. */
+.demo-viewer-frame:not(.is-loaded)::after {
+  content: "";
   position: absolute;
-  z-index: 4;
-  top: 20px;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: color-mix(in srgb, var(--white) 75%, transparent);
-  border: 1px solid color-mix(in srgb, var(--white) 90%, transparent);
-  border-radius: 999px;
-  box-shadow: 0 20px 50px color-mix(in srgb, var(--shadow) 12%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  color: var(--ink);
-  font-size: 0.76rem;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--ink) 24%, transparent) 30%, color-mix(in srgb, var(--ink) 9%, transparent) 72%);
+  -webkit-mask: url("assets/scanity_logo.svg") 50% 36% / auto 36% no-repeat;
+  mask: url("assets/scanity_logo.svg") 50% 36% / auto 36% no-repeat;
   pointer-events: none;
-  transform: translate(-50%, -8px);
-  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
-}
-
-.viewer-hint.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate(-50%, 0);
-  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 /* Shown while the embedded 3D viewer loads: the wait becomes a small demonstration of the
@@ -1631,9 +1601,63 @@ h1, h2, h3, p {
     gap: 0;
   }
 
-  .header-actions > :not(.lang-switch),
+  .header-actions > :not(.lang-switch, .nav-contact),
   .lang-toggle {
     display: none;
+  }
+
+  /* "Kontaktujte nás | CS / EN": contact as plain text like the languages, ahead of them, with an upright
+     line between (the user's call, 2026-12-02) */
+  .site-header .nav-contact {
+    order: -1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .lang-switch {
+    display: flex;
+    align-items: center;
+  }
+
+  .lang-switch::before {
+    content: "|";
+    content: "|" / "";
+    margin: 0 6px 0 9px;
+    color: color-mix(in srgb, var(--muted) 55%, transparent);
+    font-size: 0.8rem;
+  }
+
+  /* On the home page the contact and its line wait until the hero's own "Kontaktujte nás" has gone under
+     the bar (index.js, .contact-out until then), then come in softly, the line a beat later. Their place
+     stays kept, so CS / EN never moves. */
+  .site-header .nav-contact,
+  .lang-switch::before {
+    transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), filter 0.42s cubic-bezier(0.16, 1, 0.3, 1), translate 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .lang-switch::before {
+    transition-delay: 0.06s;
+  }
+
+  .site-header.contact-out .nav-contact,
+  .site-header.contact-out .lang-switch::before {
+    opacity: 0;
+    filter: blur(5px);
+    translate: 0 5px;
+    pointer-events: none;
+    transition-duration: 0.22s;
+    transition-delay: 0s;
+  }
+
+  .site-header.contact-out .nav-contact {
+    visibility: hidden;
+    transition: opacity 0.22s, filter 0.22s, translate 0.22s, visibility 0s linear 0.22s;
   }
 
   /* plain text, CS / EN: the current language in ink, the other muted (the user's sketch) */
@@ -1759,29 +1783,9 @@ h1, h2, h3, p {
     font-weight: 600;
   }
 
+  /* CS / EN now sits in the bar itself, so the menu no longer repeats it (as two heavy buttons) */
   .mobile-lang {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-  }
-
-  .mobile-lang a {
-    flex: 1;
-    padding: 10px 0;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    color: var(--ink-soft);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-align: center;
-  }
-
-  .mobile-lang a.is-active {
-    background: var(--ink);
-    color: var(--white);
-    border-color: var(--ink);
+    display: none;
   }
 
   .intro-content {
@@ -1801,7 +1805,60 @@ h1, h2, h3, p {
   }
 
   .site-header {
+    --bar: 1;
+    --rise: 1;
+    --rise2: 1;
+    --soft: 0;
     min-height: 54px;
+    /* The bar's own colour, not only the layer under it: Safari on iOS 26 carries this colour up behind
+       the status bar, and with a see-through bar the page showed there as it scrolled under. */
+    background-color: var(--cloud);
+  }
+
+  /* At the top of the page the bar is clean, like the open index of the v4 preview: the logo a size
+     larger and lower, CS / EN and the menu as plain marks on the page, no fill and no line. As the page
+     scrolls, index.js gathers it with the v4 header's timing: the marks rise (--rise, --rise2), a soft
+     blurred top comes first (--soft, the ::after), and the bar's own fill and line take over at the end
+     (--bar, the ::before; .bar-clean until it is whole). Pages without index.js keep the full bar. */
+  .site-header.bar-clean {
+    background-color: transparent;
+  }
+
+  .site-header:before {
+    background: var(--cloud);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    opacity: var(--bar);
+  }
+
+  /* the soft top: frosted, fading out downwards, so what scrolls under it blurs away with no hard edge */
+  .site-header.bar-soft:after {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    top: -300px;
+    bottom: -30px;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background: color-mix(in srgb, var(--cloud) 55%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 46px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 46px), transparent);
+    opacity: var(--soft);
+    pointer-events: none;
+  }
+
+  .site-header > .brand {
+    translate: 0 calc((1 - var(--rise)) * 16px);
+    transform-origin: left center;
+    scale: calc(1.26 - 0.26 * var(--rise));
+  }
+
+  .site-header > .header-actions,
+  .site-header > .menu-button {
+    translate: 0 calc((1 - var(--rise2)) * 16px);
   }
 
   .menu-button {
@@ -1927,78 +1984,63 @@ h1, h2, h3, p {
     display: none;
   }
 
+  /* 4:3, wide enough for the stills to show each scan from further back (the user's call) */
   .demo-viewer-frame {
-    min-height: 420px;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
   }
 
-  /* Until the viewer is loaded (a tap, to spare mobile data), a still of the chosen scan
-     instead of an empty box; index.js names the scan in data-scene. Phones only download it. */
-  /* longhands: --surface-viewer is a gradient, which the shorthand cannot take as its colour */
-  .demo-viewer-frame:not(.is-loaded) {
-    background-image: url("assets/demo/ikka_gym.webp");
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
+  /* the mark in the middle of the smaller box */
+  .demo-viewer-frame:not(.is-loaded)::after {
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: auto 46%;
+    mask-size: auto 46%;
   }
 
-  .demo-viewer-frame[data-scene="sanctuaire"]:not(.is-loaded) {
-    background-image: url("assets/demo/sanctuaire.webp");
-  }
-
-  .demo-viewer-frame[data-scene="face_shield"]:not(.is-loaded) {
-    background-image: url("assets/demo/face_shield.webp");
-  }
-
-  .demo-viewer-frame:not(.is-loaded)::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    inset: 45% 0 0;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 45%, transparent));
-    pointer-events: none;
-  }
-
-  /* the launch control as a pill at the bottom, within the thumb's reach, legible on any still */
+  /* Light: the whole box is the control (a tap anywhere loads the viewer); a small frosted play mark
+     and the label sit in the bottom corner, clear of the Scanity mark in the middle. */
   .viewer-launch {
-    top: auto;
-    bottom: 18px;
+    inset: 0;
     flex-direction: row;
-    gap: 12px;
-    width: max-content;
-    max-width: calc(100% - 36px);
-    padding: 7px 18px 7px 7px;
-    transform: translateX(-50%);
-    background: color-mix(in srgb, var(--white) 92%, transparent);
-    border-radius: 100px;
-    box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--shadow) 45%, transparent);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 18px 16px;
+    transform: none;
+    border-radius: inherit;
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 600;
     text-align: left;
+  }
+
+  .viewer-launch:focus-visible {
+    outline-offset: -4px;
   }
 
   .viewer-launch-icon {
     flex: none;
-    width: 42px;
-    height: 42px;
-    background: var(--blue);
+    width: 32px;
+    height: 32px;
+    background: color-mix(in srgb, var(--white) 70%, transparent);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     box-shadow: none;
   }
 
+  .viewer-launch-icon svg {
+    width: 13px;
+    height: 13px;
+    margin-left: 2px;
+  }
+
   .viewer-launch-copy {
+    justify-content: center;
     align-items: flex-start;
-    gap: 2px;
-  }
-
-  .viewer-launch-hint {
-    font-size: 0.68rem;
-  }
-
-  .viewer-hint {
-    top: 14px;
-    width: calc(100% - 40px);
-    white-space: normal;
-    text-align: center;
-    font-size: 0.74rem;
+    height: 32px;
   }
 
   .contact-panel {
@@ -2088,23 +2130,6 @@ h1, h2, h3, p {
      there. index.js also skips the draw loop. */
   .point-cloud {
     display: none;
-  }
-}
-
-/* The 3D viewer's control hints name a scroll wheel, which means nothing on a
-   touchscreen (pinch is the zoom gesture there) -- swap the wording instead of
-   describing hardware the visitor isn't using. */
-.hint-text-touch {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .hint-text-pointer {
-    display: none;
-  }
-
-  .hint-text-touch {
-    display: inline;
   }
 }
 
@@ -3274,5 +3299,44 @@ html:has(.industry-bar) {
   .nav-menu-text,
   .process-step small {
     font-size: 0.78rem;
+  }
+}
+
+/* Narrow phones: "Kontaktujte nás | CS / EN" still fits beside the logo, a little smaller, and the logo
+   grows less at the top of the page; the narrowest keep the Scanity mark without the word. */
+@media (max-width: 389px) {
+  .site-header .nav-contact,
+  .lang-menu a,
+  .lang-menu a[aria-current],
+  .lang-switch::before {
+    font-size: 0.74rem;
+  }
+
+  .lang-switch::before {
+    margin: 0 3px 0 6px;
+  }
+
+  .lang-menu a,
+  .lang-menu a[aria-current] {
+    min-width: 24px;
+    padding: 0 4px;
+  }
+
+  .site-header > .brand {
+    scale: calc(1.14 - 0.14 * var(--rise));
+  }
+
+  .menu-button {
+    padding: 12px 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  .site-header .brand span {
+    display: none;
+  }
+
+  .site-header > .brand {
+    scale: calc(1.26 - 0.26 * var(--rise));
   }
 }

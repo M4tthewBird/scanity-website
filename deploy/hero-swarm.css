@@ -1,6 +1,6 @@
 /* --- Hero swarm: the first screen is the headline beside the Scanity logo, drawn as a swarm of points in
-   Scanity blue (hero-swarm.js); the intro film follows below. Tablets and phones put the logo above the
-   headline; phones then go straight on to the film, without the film's heading. */
+   Scanity blue (hero-swarm.js); the intro film follows below. Tablets put the logo above the headline.
+   Phones have no swarm: the headline under the clean bar, then straight on to the film, without its heading. */
 
 .hero-swarm {
   position: relative;
@@ -194,18 +194,19 @@
   }
 }
 
-/* --- phones: a smaller logo over a headline sized to the screen, all of it in the first view --- */
+/* --- phones: no logo swarm; the headline, sized to the screen, right under the clean bar --- */
 
 @media (max-width: 760px) {
   .hero-swarm {
     align-content: start;
     row-gap: 0;
     min-height: 0;
-    padding: 4px 0 0;
+    /* the clean bar's marks sit 16px low at the top (index.css), so the headline keeps its distance */
+    padding: 52px 0 0;
   }
 
   .hero-swarm-stage {
-    height: clamp(190px, 30svh, 260px);
+    display: none;
   }
 
   .hero-swarm .hero-copy {
