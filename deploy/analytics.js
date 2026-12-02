@@ -161,6 +161,20 @@ const GA_ID = 'G-TX8ZYWNBK2'; // e.g. 'G-XXXXXXXXXX' from Google Analytics → A
   cursor: pointer;
 }
 .consent-open:hover { color: var(--ink, #101112); }
+/* phones: a slim strip along the bottom, not a third of the screen */
+@media (max-width: 760px) {
+  .consent-bar {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    padding: 14px 14px 12px;
+    border-radius: 16px;
+  }
+  .consent-bar h2 { display: none; }
+  .consent-bar p { font-size: 0.78rem; line-height: 1.45; }
+  .consent-actions { margin-top: 10px; }
+}
 @keyframes consent-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .consent-bar { animation: none; } }
 `;

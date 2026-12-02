@@ -1,15 +1,16 @@
-// The hero's swarm of points in Scanity blue: the Scanity logo, beside the headline. Phones skip it (their hero
-// stays as it was: headline, text and buttons, then the film); without WebGL the logo shows as a plain image.
+// The hero's swarm of points in Scanity blue: the Scanity logo, beside the headline (above it on tablets and
+// phones, where a finger scatters the points). Without WebGL the logo shows as a plain image.
+// Smaller frames draw fewer points by themselves (particle-image.js scales the count by area).
 import { particleImage } from './particle-image.js';
 
 const hero = document.querySelector('.hero-swarm');
 const stage = hero?.querySelector('.hero-swarm-stage');
 
 if (hero && stage) {
-  const phone = matchMedia('(max-width: 760px)');
+  const phone = matchMedia('(max-width: 760px)').matches;
   let swarm = null;
   const start = () => {
-    if (swarm || phone.matches) return;
+    if (swarm) return;
     swarm = particleImage(stage, {
       images: [new URL(stage.dataset.logo, document.baseURI).href],
       colorMode: 'solid',
@@ -19,9 +20,9 @@ if (hero && stage) {
       size: 1.1,
       scale: 0.8,
       depth: 0.15,
-      tilt: 24,
-      push: 0.4,
-      radius: 100,
+      tilt: phone ? 18 : 24,
+      push: phone ? 0.5 : 0.4,
+      radius: phone ? 64 : 100,
       speed: 1,
       drift: 0.1,
       markers: 0,
@@ -32,6 +33,4 @@ if (hero && stage) {
     if (!swarm.ok) hero.classList.add('is-static');
   };
   start();
-  // a window widened past phone size gets its swarm then
-  phone.addEventListener?.('change', start);
 }

@@ -382,6 +382,8 @@ if (viewerFrame) {
         b.tabIndex = b === btn ? 0 : -1;
       });
 
+      // names the scene for the still shown before the viewer loads (phones, index.css)
+      viewerFrame.dataset.scene = btn.dataset.id;
       const src = `${VIEWER_BASE}/?id=${btn.dataset.id}`;
       if (viewerFrame.classList.contains('is-loaded')) {
         loadViewerSrc(src);
@@ -392,6 +394,7 @@ if (viewerFrame) {
 
     tabs.forEach((b) => {
       b.tabIndex = b.classList.contains('is-active') ? 0 : -1;
+      if (b.classList.contains('is-active')) viewerFrame.dataset.scene = b.dataset.id;
     });
 
     viewerSwitch.addEventListener('click', (event) => {

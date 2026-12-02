@@ -1618,17 +1618,78 @@ h1, h2, h3, p {
 
 @media (max-width: 1000px) {
   .site-header {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
   }
 
   .desktop-nav {
     display: none;
   }
 
-  /* Hidden alongside .desktop-nav so mobile-nav is the single source of these
-     controls, instead of duplicating them until the 760px breakpoint. */
+  /* Only the language stays in the bar, as CS | EN always in view (the user's call, 2026-12-02);
+     contact and the demo button move into the mobile menu with the rest of the navigation. */
   .header-actions {
+    gap: 0;
+  }
+
+  .header-actions > :not(.lang-switch),
+  .lang-toggle {
     display: none;
+  }
+
+  /* plain text, CS / EN: the current language in ink, the other muted (the user's sketch) */
+  .lang-menu {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+    margin-right: 2px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition: none;
+  }
+
+  .lang-menu li {
+    display: flex;
+    align-items: center;
+  }
+
+  .lang-menu li + li::before {
+    content: "/";
+    content: "/" / "";
+    color: color-mix(in srgb, var(--muted) 55%, transparent);
+    font-size: 0.8rem;
+  }
+
+  .lang-menu a,
+  .lang-menu a[aria-current] {
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    min-height: 44px;
+    padding: 0 5px;
+    border-radius: 0;
+    background: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .lang-menu a {
+    color: var(--muted);
+  }
+
+  .lang-menu a[aria-current] {
+    color: var(--ink);
   }
 
   .menu-button {
@@ -1744,7 +1805,7 @@ h1, h2, h3, p {
   }
 
   .menu-button {
-    grid-column: 2;
+    grid-column: 3;
   }
 
   .hero {
@@ -1772,7 +1833,10 @@ h1, h2, h3, p {
     display: none;
   }
 
+  /* gap and padding stay equal, so the loop still ends on the frame it started on */
   .trust-row {
+    gap: 40px;
+    padding-right: 40px;
     min-height: 60px;
   }
 
@@ -1780,6 +1844,28 @@ h1, h2, h3, p {
   .solutions-heading {
     grid-template-columns: 1fr;
     gap: 35px;
+  }
+
+  /* section headings sized to a phone: four or five lines, not a screenful; a little more air
+     between the letters, so a phone-sized heading reads lighter than the tight desktop setting */
+  .intro-content h2,
+  .solutions-heading h2,
+  .demo-heading h2 {
+    font-size: clamp(2rem, 8.6vw, 2.55rem);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+
+  /* lighter controls: the chosen scan as a white pill, not a black one */
+  .viewer-switch-btn {
+    padding: 11px 14px;
+    font-weight: 600;
+  }
+
+  .viewer-switch-btn.is-active {
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--shadow) 55%, transparent);
   }
 
   .workflow-stage {
@@ -1845,6 +1931,68 @@ h1, h2, h3, p {
     min-height: 420px;
   }
 
+  /* Until the viewer is loaded (a tap, to spare mobile data), a still of the chosen scan
+     instead of an empty box; index.js names the scan in data-scene. Phones only download it. */
+  /* longhands: --surface-viewer is a gradient, which the shorthand cannot take as its colour */
+  .demo-viewer-frame:not(.is-loaded) {
+    background-image: url("assets/demo/ikka_gym.webp");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
+  .demo-viewer-frame[data-scene="sanctuaire"]:not(.is-loaded) {
+    background-image: url("assets/demo/sanctuaire.webp");
+  }
+
+  .demo-viewer-frame[data-scene="face_shield"]:not(.is-loaded) {
+    background-image: url("assets/demo/face_shield.webp");
+  }
+
+  .demo-viewer-frame:not(.is-loaded)::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 45% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 45%, transparent));
+    pointer-events: none;
+  }
+
+  /* the launch control as a pill at the bottom, within the thumb's reach, legible on any still */
+  .viewer-launch {
+    top: auto;
+    bottom: 18px;
+    flex-direction: row;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100% - 36px);
+    padding: 7px 18px 7px 7px;
+    transform: translateX(-50%);
+    background: color-mix(in srgb, var(--white) 92%, transparent);
+    border-radius: 100px;
+    box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--shadow) 45%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    text-align: left;
+  }
+
+  .viewer-launch-icon {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    background: var(--blue);
+    box-shadow: none;
+  }
+
+  .viewer-launch-copy {
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .viewer-launch-hint {
+    font-size: 0.68rem;
+  }
+
   .viewer-hint {
     top: 14px;
     width: calc(100% - 40px);
@@ -1855,12 +2003,22 @@ h1, h2, h3, p {
 
   .contact-panel {
     grid-template-columns: 1fr;
-    min-height: 600px;
-    padding: 38px 25px;
+    gap: 28px;
+    min-height: 0;
+    padding: 36px 22px 30px;
   }
 
   .contact-panel h2 {
-    font-size: clamp(3.7rem, 16vw, 6rem);
+    font-size: clamp(2.3rem, 10vw, 2.9rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+  }
+
+  /* the rings stay behind the heading instead of taking a grid row (an empty band under the form) */
+  .contact-rings {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
   .footer-grid {
@@ -1892,17 +2050,8 @@ h1, h2, h3, p {
     height: 58px;
   }
 
-  .intro-content h2,
-  .solutions-heading h2 {
-    font-size: 3rem;
-  }
-
   .use-case h3 {
     font-size: 1.08rem;
-  }
-
-  .demo-heading h2 {
-    font-size: 3.1rem;
   }
 
   .footer-bottom {
@@ -3062,7 +3211,7 @@ html:has(.industry-bar) {
   }
 
   .contact-panel h2 {
-    font-size: 11.5vw;
+    font-size: 9.6vw;
   }
 }
 
