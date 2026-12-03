@@ -47,9 +47,9 @@ if (menuToggle && mobileNav) {
 // Phones: the bar starts clean, as plain marks on the page, and gathers itself as the page scrolls, timed
 // like the v4 header (header-morph.js). It runs over a fifth of a screen of scrolling and follows the scroll,
 // so it stops wherever the scrolling stops. The logo and the marks rise early and settle softly (ease-out;
-// CS / EN and the menu a beat after the logo). A soft blurred top comes first, so whatever scrolls under has
-// no hard edge; the bar's own fill and line take over at the end. index.css reads --rise, --rise2, --soft and
-// --bar. Reduced motion: the two states swap without the travel. With the menu open it is a full bar.
+// CS / EN and the menu a beat after the logo); the hairline comes in at the end. The bar itself is fixed and
+// opaque throughout (index.css, for the notch). index.css reads --rise, --rise2 and --bar. Reduced motion:
+// the two states swap without the travel. With the menu open it is a full bar.
 const siteHeader = document.querySelector('.site-header');
 
 if (siteHeader) {
@@ -75,15 +75,10 @@ if (siteHeader) {
     let p = clamp01(window.scrollY / range);
     if (!phoneBar.matches || menuOpen) p = 1;
     else if (still.matches) p = window.scrollY > 24 ? 1 : 0;
-    const hard = smooth(0.7, 1, p);
-    const soft = smooth(0, 0.16, p) * (1 - hard);
     const set = (name, v) => siteHeader.style.setProperty(name, v.toFixed(3));
     set('--rise', easeOut(p));
     set('--rise2', easeOut(clamp01((p - 0.06) / 0.94)));
-    set('--soft', soft);
-    set('--bar', hard);
-    siteHeader.classList.toggle('bar-clean', hard < 1);
-    siteHeader.classList.toggle('bar-soft', soft > 0.001);
+    set('--bar', smooth(0.7, 1, p));
     if (heroContact && tucked.matches) {
       const below = heroContact.getBoundingClientRect().bottom;
       const edge = siteHeader.getBoundingClientRect().bottom;

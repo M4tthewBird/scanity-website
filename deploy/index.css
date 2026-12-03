@@ -1804,50 +1804,46 @@ h1, h2, h3, p {
     width: min(100% - 30px, 1320px);
   }
 
+  /* Phones: the bar is fixed and always opaque, with the safe area above it (the user's call, 2026-12-03,
+     for the notch). Safari on iOS 26 paints the area behind the status bar in the colour of a fixed bar at
+     the top; with a sticky, see-through bar the page showed there as it scrolled. The page starts below
+     the bar (body padding = the bar's height). */
+  /* the page in the bar's plain colour (no blue tints) on phones, so the bar has no edge against it */
+  body {
+    padding-top: calc(54px + env(safe-area-inset-top));
+    background: var(--cloud);
+  }
+
   .site-header {
     --bar: 1;
     --rise: 1;
     --rise2: 1;
-    --soft: 0;
-    min-height: 54px;
-    /* The bar's own colour, not only the layer under it: Safari on iOS 26 carries this colour up behind
-       the status bar, and with a see-through bar the page showed there as it scrolled under. */
+    position: fixed;
+    z-index: 1000;
+    top: 0;
+    right: 0;
+    left: 0;
+    width: auto;
+    min-height: calc(54px + env(safe-area-inset-top));
+    margin: 0;
+    padding: env(safe-area-inset-top) 15px 0;
     background-color: var(--cloud);
   }
 
-  /* At the top of the page the bar is clean, like the open index of the v4 preview: the logo a size
-     larger and lower, CS / EN and the menu as plain marks on the page, no fill and no line. As the page
-     scrolls, index.js gathers it with the v4 header's timing: the marks rise (--rise, --rise2), a soft
-     blurred top comes first (--soft, the ::after), and the bar's own fill and line take over at the end
-     (--bar, the ::before; .bar-clean until it is whole). Pages without index.js keep the full bar. */
-  .site-header.bar-clean {
-    background-color: transparent;
+  .mobile-nav {
+    right: 15px;
+    left: 15px;
   }
 
+  /* At the top of the page the bar reads as part of the page, like the open index of the v4 preview: no
+     line, the logo a size larger and lower, CS / EN and the menu as plain marks. As the page scrolls,
+     index.js gathers it with the v4 header's timing: the marks rise (--rise, --rise2), the hairline comes
+     in at the end (--bar). */
   .site-header:before {
-    background: var(--cloud);
+    background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     opacity: var(--bar);
-  }
-
-  /* the soft top: frosted, fading out downwards, so what scrolls under it blurs away with no hard edge */
-  .site-header.bar-soft:after {
-    content: "";
-    position: absolute;
-    z-index: -2;
-    top: -300px;
-    bottom: -30px;
-    left: 50%;
-    width: 100vw;
-    transform: translateX(-50%);
-    background: color-mix(in srgb, var(--cloud) 55%, transparent);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 46px), transparent);
-    mask-image: linear-gradient(#000 calc(100% - 46px), transparent);
-    opacity: var(--soft);
-    pointer-events: none;
   }
 
   .site-header > .brand {
