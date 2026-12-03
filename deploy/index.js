@@ -44,11 +44,10 @@ if (menuToggle && mobileNav) {
   });
 }
 
-// Phones: at the top of the page the bar is clean, as plain marks on the page with the logo a size larger
-// and lower (.bar-top); a little scrolling sets it compact, and the marks settle into it with one eased move
-// of their own (index.css), as iOS collapses a large title. It used to follow every scroll event, which
-// jittered on iPhones. Hysteresis keeps it from flickering at the edge. With the menu open it is compact.
-// Pages without index.js show the compact bar.
+// Phones: at the top of the page (.bar-top) the bar has no lower edge; once the page scrolls a little, a soft
+// blurred edge comes in under it (index.css), so what passes under the bar dissolves rather than meeting a
+// line. The bar's content never moves. Hysteresis keeps it from flickering at the threshold. With the menu
+// open the edge shows. Pages without index.js show the edge.
 const siteHeader = document.querySelector('.site-header');
 
 if (siteHeader) {
