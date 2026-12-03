@@ -1633,31 +1633,35 @@ h1, h2, h3, p {
     font-size: 0.8rem;
   }
 
-  /* On the home page the contact and its line wait until the hero's own "Kontaktujte nás" has gone under
+  /* The contact and its line show only in the compact bar (.bar-top hides them; at the top the larger marks
+     need the room). On the home page they also wait until the hero's own "Kontaktujte nás" has gone under
      the bar (index.js, .contact-out until then), then come in softly, the line a beat later. Their place
      stays kept, so CS / EN never moves. */
   .site-header .nav-contact,
   .lang-switch::before {
-    transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), filter 0.42s cubic-bezier(0.16, 1, 0.3, 1), translate 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), filter 0.95s cubic-bezier(0.22, 1, 0.36, 1), translate 0.95s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .lang-switch::before {
-    transition-delay: 0.06s;
+    transition-delay: 0.16s;
   }
 
   .site-header.contact-out .nav-contact,
-  .site-header.contact-out .lang-switch::before {
+  .site-header.contact-out .lang-switch::before,
+  .site-header.bar-top .nav-contact,
+  .site-header.bar-top .lang-switch::before {
     opacity: 0;
-    filter: blur(5px);
-    translate: 0 5px;
+    filter: blur(8px);
+    translate: 0 6px;
     pointer-events: none;
-    transition-duration: 0.22s;
+    transition-duration: 0.25s;
     transition-delay: 0s;
   }
 
-  .site-header.contact-out .nav-contact {
+  .site-header.contact-out .nav-contact,
+  .site-header.bar-top .nav-contact {
     visibility: hidden;
-    transition: opacity 0.22s, filter 0.22s, translate 0.22s, visibility 0s linear 0.22s;
+    transition: opacity 0.25s, filter 0.25s, translate 0.25s, visibility 0s linear 0.25s;
   }
 
   /* plain text, CS / EN: the current language in ink, the other muted (the user's sketch) */
@@ -1815,9 +1819,12 @@ h1, h2, h3, p {
   }
 
   .site-header {
-    --bar: 1;
-    --rise: 1;
-    --rise2: 1;
+    /* the iOS sheet curve: quick to start, long soft landing */
+    --bar-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    /* how much larger the whole bar's content is at the top of the page, and the menu button's width
+       (the right-hand marks grow towards the screen's right edge as one group with it) */
+    --top-scale: 1.26;
+    --menu-w: 45px;
     position: fixed;
     z-index: 1000;
     top: 0;
@@ -1835,26 +1842,52 @@ h1, h2, h3, p {
     left: 15px;
   }
 
-  /* At the top of the page the bar reads as part of the page, like the open index of the v4 preview: no
-     line, the logo a size larger and lower, CS / EN and the menu as plain marks. As the page scrolls,
-     index.js gathers it with the v4 header's timing: the marks rise (--rise, --rise2), the hairline comes
-     in at the end (--bar). */
+  /* At the top of the page (.bar-top, index.js) the bar reads as part of the page, like the open index of
+     the v4 preview: no line, and its whole content a size larger and lower, the logo growing from the left
+     edge, CS / EN and the menu from the right as one group. A little scrolling makes it compact: all of it
+     settles into the bar in one eased move, the hairline last. */
   .site-header:before {
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    opacity: var(--bar);
+    transition: opacity 0.5s ease 0.18s;
+  }
+
+  .site-header > .brand,
+  .site-header > .header-actions,
+  .site-header > .menu-button {
+    transition: translate 0.62s var(--bar-ease), scale 0.62s var(--bar-ease);
   }
 
   .site-header > .brand {
-    translate: 0 calc((1 - var(--rise)) * 16px);
     transform-origin: left center;
-    scale: calc(1.26 - 0.26 * var(--rise));
   }
 
   .site-header > .header-actions,
   .site-header > .menu-button {
-    translate: 0 calc((1 - var(--rise2)) * 16px);
+    transform-origin: right center;
+  }
+
+  .site-header.bar-top:before {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+
+  .site-header.bar-top > .brand,
+  .site-header.bar-top > .menu-button {
+    translate: 0 16px;
+    scale: var(--top-scale);
+  }
+
+  /* moved left by what the menu button grows, so the two scale together about the screen's edge */
+  .site-header.bar-top > .header-actions {
+    translate: calc((1 - var(--top-scale)) * var(--menu-w)) 16px;
+    scale: var(--top-scale);
+  }
+
+  .site-header.bar-instant:before,
+  .site-header.bar-instant > * {
+    transition: none !important;
   }
 
   .menu-button {
@@ -3318,8 +3351,9 @@ html:has(.industry-bar) {
     padding: 0 4px;
   }
 
-  .site-header > .brand {
-    scale: calc(1.14 - 0.14 * var(--rise));
+  .site-header {
+    --top-scale: 1.14;
+    --menu-w: 37px;
   }
 
   .menu-button {
@@ -3332,7 +3366,7 @@ html:has(.industry-bar) {
     display: none;
   }
 
-  .site-header > .brand {
-    scale: calc(1.26 - 0.26 * var(--rise));
+  .site-header {
+    --top-scale: 1.26;
   }
 }
