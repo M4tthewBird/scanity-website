@@ -44,9 +44,8 @@ if (menuToggle && mobileNav) {
   });
 }
 
-// Phones: at the top of the page (.bar-top) the bar has no lower edge; once the page scrolls a little, a soft
-// blurred edge comes in under it (index.css), so what passes under the bar dissolves rather than meeting a
-// line. The bar's content never moves. Hysteresis keeps it from flickering at the threshold. With the menu
+// Phones: at the top of the page (.bar-top) the bar has no lower edge; once the page scrolls a little, its
+// hairline comes in out of a soft blur (index.css). The bar's content never moves. Hysteresis keeps it from flickering at the threshold. With the menu
 // open the edge shows. Pages without index.js show the edge.
 const siteHeader = document.querySelector('.site-header');
 

@@ -1834,25 +1834,23 @@ h1, h2, h3, p {
   }
 
   /* The bar's content stays where it is in both states (moving it with the scroll looked off on iPhones,
-     the user, 2026-12-03). Its lower edge is a soft blur rather than a line: once the page scrolls (.bar-top
-     leaves, index.js), whatever passes under the bar dissolves into a short frosted fade, like the scroll
-     edge on iOS. At the very top there is nothing under it, and no edge. */
+     the user, 2026-12-03). Its lower edge is a hairline, revealed by a blur: once the page scrolls (.bar-top
+     leaves, index.js) the line comes out of a soft haze and settles sharp. At the very top there is none. */
   .site-header:before {
-    top: 100%;
-    bottom: auto;
-    height: 22px;
-    background: linear-gradient(var(--cloud), transparent);
+    top: auto;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
     border-bottom: 0;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(#000 35%, transparent);
-    mask-image: linear-gradient(#000 35%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     pointer-events: none;
-    transition: opacity 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .site-header.bar-top:before {
     opacity: 0;
+    filter: blur(12px);
   }
 
   .site-header.bar-instant:before {

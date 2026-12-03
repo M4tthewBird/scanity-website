@@ -197,15 +197,15 @@
 /* --- phones: no logo swarm; the headline, sized to the screen, right under the clean bar --- */
 
 @media (max-width: 760px) {
-  /* Rhythm (4px steps): the widest interval opens the page (bar to headline, ~48px of air below the
-     logo); headline and text stay tight (16), the text and the buttons a little apart (28); the hero and
-     the film part as sections (~62px seen, the link's own padding included); the film keeps its category
-     strip close (56). */
+  /* Rhythm (4px steps): the page opens close under the bar (~33px of air below the logo, the user wanted
+     the headline nearer the bar); headline and text stay tight (16), the text and the buttons a little
+     apart (28); the hero and the film part as sections (~54px seen, the link's own padding included); the
+     film keeps its category strip close (56). */
   .hero-swarm {
     align-content: start;
     row-gap: 0;
     min-height: 0;
-    padding: 44px 0 0;
+    padding: 32px 0 0;
   }
 
   .hero-swarm-stage {
@@ -213,7 +213,7 @@
   }
 
   .hero-swarm .hero-copy {
-    margin: 0 auto 48px;
+    margin: 0 auto 40px;
   }
 
   .hero-swarm h1 {
