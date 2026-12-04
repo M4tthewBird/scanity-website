@@ -4,7 +4,7 @@
 // With the model fully revealed, labels from the datasheet sit on the boot (hover or tap a dot for its card).
 //
 // Until the 3D is ready a still of its first frame (the point cloud) stands in as a poster, with no loading bar.
-// The scan (18 MB) and the engine (2.5 MB) load once the section is near; on phones and with Save-Data only after a tap.
+// The scan (18 MB) and the engine (2.9 MB) load once the section is near; on phones and with Save-Data only after a tap.
 (() => {
   const figure = document.querySelector('.boot-reveal');
   if (!figure) return;
