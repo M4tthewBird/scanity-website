@@ -172,6 +172,9 @@ class ScanityModel extends HTMLElement {
         gsplat.alphaClip = 1 / 255;
         gsplat.radialSorting = true;
         gsplat.renderer = pc.GSPLAT_RENDERER_RASTER_CPU_SORT;
+        // the light on the scan (its spherical harmonics) follows the camera smoothly, as in the viewer (0.2°):
+        // the engine's default re-lights it only every 10° of turn, so highlights jumped as the model rotated
+        gsplat.colorUpdateAngle = 0.2;
 
         // the camera
         const camera = new pc.Entity('camera', app);
