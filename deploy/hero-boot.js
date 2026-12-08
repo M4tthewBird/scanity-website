@@ -10,7 +10,9 @@
   if (!figure) return;
   const $ = (sel) => figure.querySelector(sel);
   const stage = $('.boot-stage');
-  const slider = $('.boot-slider');
+  // without a slider on the page (the homepage) an unseen one stands in: the boot still sweeps itself from the points
+  // into the model on entering, there is just nothing to drag
+  const slider = $('.boot-slider') || Object.assign(document.createElement('input'), { type: 'range', min: '0', max: '1000', value: '0' });
   const layer = $('.boot-hotspots');
   const cs = (document.documentElement.lang || 'cs').startsWith('cs');
 
@@ -78,6 +80,8 @@
     uniform float uPcSize;
     uniform float uPcDensity;
     uniform vec3  uPcBlue;
+    uniform float uPcGather;   // 0..1: the points flying in from around the boot to their places (1 = in place)
+    uniform float uPcScatter;  // how far out they start, metres
 
     float pcHash(vec3 p) {
       p = fract(p * vec3(443.897, 441.423, 437.195));
@@ -94,7 +98,17 @@
       float front = uPcWave * (1.0 + 2.0 * uPcSoft + 0.4) - uPcSoft - 0.2;
       return smoothstep(0.0, 1.0, (front - t + jitter) / uPcSoft + 0.5);
     }
-    void modifySplatCenter(inout vec3 center) {}
+    // the fly-in: every point starts somewhere round the boot (its own direction and distance, a little above), and
+    // arrives a little after or before the others, easing out as it lands
+    void modifySplatCenter(inout vec3 center) {
+      if (uPcGather >= 1.0) return;
+      vec3 dir = vec3(pcHash(center + 0.7), pcHash(center.yzx + 1.7), pcHash(center.zxy + 4.1)) * 2.0 - 1.0;
+      float lag = pcHash(center + 7.3) * 0.4;
+      float k = clamp((uPcGather - lag) / 0.6, 0.0, 1.0);
+      k = 1.0 - pow(1.0 - k, 3.0);
+      vec3 away = normalize(dir + vec3(0.0, 0.0001, 0.0)) * uPcScatter * (0.55 + 0.9 * pcHash(center + 2.2)) + vec3(0.0, 0.06, 0.0);
+      center += away * (1.0 - k);
+    }
     void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
       float k = pcReveal(originalCenter);
       float isPoint = step(pcHash(originalCenter), uPcDensity);
@@ -106,7 +120,7 @@
       float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));
       vec3 point = uPcBlue * (0.62 + 0.55 * lum);
       color.rgb = mix(point, color.rgb, k);
-      color.a = mix(1.0, color.a, k);
+      color.a = mix(1.0, color.a, k) * clamp(uPcGather * 2.5, 0.0, 1.0);
     }
   `;
 
@@ -141,15 +155,14 @@
 
   // on entering the page: the points glide in with the camera, then the scan sweeps itself into the model, the slider
   // travelling with it; reduced motion goes straight to the model
-  const intro = () => {
+  const intro = (delay = 700) => {
     if (touched) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       slider.value = slider.max;
       show();
       return;
     }
-    const delay = 700;
-    const ms = 2800;
+    const ms = 2600;
     const t0 = performance.now() + delay;
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const tick = (now) => {
@@ -161,6 +174,21 @@
     };
     requestAnimationFrame(tick);
   };
+
+  // resolves when the page's entrance (html.rv) has opened onto the page, at once when there is none
+  const entranceOpen = () =>
+    new Promise((resolve) => {
+      const html = document.documentElement;
+      const open = () => !html.classList.contains('rv') || html.classList.contains('rv-open');
+      if (open()) return resolve();
+      const mo = new MutationObserver(() => {
+        if (open()) {
+          mo.disconnect();
+          resolve();
+        }
+      });
+      mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+    });
 
   const start = async () => {
     if (started) return;
@@ -188,12 +216,22 @@
 
     // the boot is wider than tall: a frame narrower than square needs the camera further back
     const fit = () => Math.max(1, 1.08 / model.aspect());
-    // ZOOM < 1 brings the camera in from the concept page's framing: in the hero the boot is the right column's subject
-    const ZOOM = 0.84;
+    // ZOOM < 1 brings the camera in from the concept page's framing: in the hero the boot is the right column's subject.
+    // The canvas overhangs the frame by 16% top and bottom (hero-boot.css), so the camera stands back by as much and
+    // the boot keeps its size on screen, with room round it to turn
+    const BLEED = 1.32;
+    const ZOOM = 0.84 * BLEED;
     const homePos = () => CENTRE.map((c, i) => c + (VIEW.from[i] - c) * fit() * ZOOM);
     new ResizeObserver(() => model.setLimits({ maxDistance: VIEW.far * fit() })).observe(stage);
 
     await model.load();
+
+    // the homepage (.no-cloud) shows the finished model straight away: no point cloud, no modifier, no sweep
+    const cloud = !figure.classList.contains('no-cloud');
+    if (!cloud) {
+      slider.value = slider.max;
+      show();
+    }
 
     // the point cloud
     const splat = model.splat;
@@ -206,7 +244,14 @@
     set('uPcCenter', CENTRE);
     set('uPcAxis', [1, 0, 0]);
     set('uPcWave', value());
-    splat.setWorkBufferModifier({ glsl });
+    // the fly-in (homepage): the points start out round the boot; v4 shows them in place at once
+    const flyIn = figure.classList.contains('fly-in') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const GATHER_MS = 1700;
+    let gather = flyIn ? 0 : 1;
+    let gatherT0 = 0;
+    set('uPcGather', gather);
+    set('uPcScatter', 0.42);
+    if (cloud) splat.setWorkBufferModifier({ glsl });
     let lastAxis = '';
     let lastSize = 0;
     window.__bootPc = PC; // tuning from the console: __bootPc.px = 1.5
@@ -264,9 +309,12 @@
       model.poke();
     });
 
+    // with the page's entrance playing (hero-reveal.js), the points fly in once the page starts to show, not under it
+    if (flyIn || !cloud) await entranceOpen();
     figure.dataset.state = 'live';
     model.flyTo(homePos(), 2200);
-    intro();
+    gatherT0 = performance.now();
+    if (cloud) intro(flyIn ? GATHER_MS - 250 : 700);
 
     // only draw while the section is on screen
     new IntersectionObserver((entries) => model.setActive(entries.some((e) => e.isIntersecting))).observe(figure);
@@ -283,12 +331,17 @@
       // the point size: px on screen at the camera's distance (a splat of scale s shows about 1 / sigma · s across)
       const fov = (VIEW.fov * Math.PI) / 180;
       const dist = Math.hypot(...model.cameraPosition().map((c, i) => c - CENTRE[i]));
-      const size = ((PC.px * PC.sigma * 2 * dist * Math.tan(fov / 2)) / (stage.clientHeight || 1));
+      const size = ((PC.px * PC.sigma * 2 * dist * Math.tan(fov / 2)) / (model.clientHeight || 1));
       if (v < 1 && Math.abs(size - lastSize) / size > 0.02) {
         dirty = true;
         lastSize = size;
       }
-      if (dirty) {
+      if (cloud && gather < 1) {
+        gather = Math.min(1, (performance.now() - gatherT0) / GATHER_MS);
+        set('uPcGather', gather);
+        dirty = true;
+      }
+      if (cloud && dirty) {
         lastAxis = key;
         set('uPcAxis', axis);
         set('uPcWave', v);
@@ -297,8 +350,9 @@
         dirty = false;
       }
 
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
+      // the labels' layer shares the canvas's box (it overhangs the frame)
+      const w = layer.clientWidth;
+      const h = layer.clientHeight;
       const cam = model.cameraPosition();
       const midX = model.project(CENTRE).x;
       for (const s of spots) {
@@ -337,7 +391,22 @@
       tab.click();
       const frame = document.getElementById('demoViewerFrame');
       if (frame && !frame.classList.contains('is-loaded')) document.getElementById('viewerLaunchBtn')?.click();
-      demo.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      // land on the viewer itself: the scan tabs and the viewer's frame centred in the room under the header; when the
+      // two do not fit, the frame alone; when even that does not, its bottom edge just above the screen's
+      const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      const target = frame || demo;
+      const top = (document.getElementById('viewerSwitch') || target).getBoundingClientRect().top + scrollY;
+      const bottom = target.getBoundingClientRect().bottom + scrollY;
+      const headerH = document.querySelector('.site-header')?.offsetHeight || 72;
+      const room = innerHeight - headerH;
+      const frameTop = target.getBoundingClientRect().top + scrollY;
+      const y =
+        bottom - top <= room - 24
+          ? top - headerH - (room - (bottom - top)) / 2 // tabs and frame together
+          : bottom - frameTop <= room
+            ? frameTop - headerH - (room - (bottom - frameTop)) / 2 // the frame alone, whole
+            : bottom - innerHeight + 12; // taller than the screen: its bottom edge in view
+      scrollTo({ top: Math.max(0, y), behavior });
       history.replaceState(null, '', '#demo');
     });
   }

@@ -88,7 +88,7 @@ A barely-perceptible film-grain texture (1.8% opacity fractal noise) sits fixed 
 
 **Key Characteristics:**
 - One typeface (Manrope), one accent color (Scan Blue), used sparingly against a dominant Deep Ink / white / cloud-grey neutral field.
-- The hero's signature visual is the Scanity logo drawn as a live swarm of Scan-Blue points beside the headline (see Components → Hero Swarm), with the intro film as the first thing below the fold.
+- The hero's signature visual is a scanned work boot beside the headline (above it on tablets; phones keep the headline-first hero without it), live in 3D (see Components → Hero Boot). The page opens with one authored entrance, after cominvi.com.mx (see Components → Entrance).
 - Pill-shaped buttons and navigation throughout, contrasted with completely boxless, underline-only form fields.
 - Large asymmetric section headers (a narrow kicker column beside a wide heading) opening most major sections.
 - A subtle full-page grain overlay as the only textural decoration.
@@ -117,7 +117,7 @@ The palette is almost monochrome by design: one deep neutral, one accent, and a 
 
 ## Typography
 
-**Display / Body Font:** Manrope (with a generic sans-serif fallback) — the only typeface in the system, loaded at weights 400/500/600/700.
+**Display / Body Font:** Manrope (with a generic sans-serif fallback) — the only typeface in the system, weights 400/500/600/700, served from the site itself (`assets/fonts/`, the latin and latin-ext subsets of the variable font, `@font-face` at the top of `index.css`, preloaded by every page) rather than from Google Fonts, so no third-party request blocks the first paint.
 
 **Character:** A single geometric grotesque carrying the entire hierarchy. Large text is set at medium weight (500) with tight negative tracking for a confident, engineered feel; small labels go the opposite direction — bold weight with wide positive tracking and uppercase case — for a technical, instrument-panel feel.
 
@@ -186,7 +186,13 @@ Two form languages coexist deliberately: fully rounded pills (`border-radius: 10
 - **Mobile (<1000px):** The desktop bar is replaced by a hamburger button that opens a glass dropdown panel below the header, with divided list rows and a two-button language switch (active language filled Deep Ink).
 - **Language switch (desktop):** A bordered pill toggle that opens a small glass dropdown list; the selected language row is Cloud-filled.
 
-### Hero Swarm (signature component)
+### Hero Boot (signature component)
+`hero-boot.js`, `hero-boot.css`, `hero-home.css`, with `embed/scanity-model.js` (PlayCanvas; the component of the MTS Nexus concept page) and the scan in `assets/produkty/bota/`. The boot stands on the page itself (transparent canvas). On the homepage there is no point cloud (the user, 2026-12-08): the scan loads during the logo entrance and, as the entrance opens onto the page, the finished model fades and settles in (from 97% scale); no slider, no caption, no still before it. The v4 preview keeps the point-cloud sweep, its slider and a still. Off screen the viewer stops completely (no drawing, no camera or auto-rotation, no per-frame work) and picks up where it was when it comes back. The canvas overhangs its frame (16% top and bottom) so the turning boot is never cut off. On the finished boot sit datasheet labels (Scan-Blue dot, ink chip, a card on hover or tap) with a text toggle "Skrýt popisky" and a reset button at the frame's top right; under it the "Další skeny" pills, which pick and start that scan in the demo section and scroll so the viewer stands whole under the header. It loads as the page opens on desktops and tablets, draws only while on screen, and the wheel scrolls the page (zoom is Ctrl + wheel or a pinch).
+
+### Entrance
+`hero-reveal.js`, `hero-reveal.css`, decided before the first paint by an inline script in the page's head. After cominvi.com.mx: on the page's colour the Scanity mark comes in, its name draws out beside it, a hairline frame closes round the pair, fills grey, and opens into a window onto the page out to the screen's edges (the page inside settling from a touch closer); then the headline rises line by line inside masks, the text, the buttons and the header follow. About 3.4 s, once per visit (sessionStorage), never with reduced motion; if the script never runs the page shows anyway. `?reveal=logo | okno | rozsviceni | off` replays or picks one for testing (okno and rozsviceni are the v4 preview's point-cloud variants).
+
+### Hero Swarm (no longer on the homepage)
 The hero's centerpiece (`hero-swarm.js`, `hero-swarm.css`, `particle-image.js`): the Scanity logo drawn as about 45,000 Scan-Blue points, extruded into a thin slab. The points gather into the logo when it comes into view, the logo turns gently toward the cursor (24°), the cursor scatters the points within 100px, and at rest it holds a three-quarter view with a faint shimmer. The headline sits level with the logo's middle, in the middle of the first screen; no labels or counts go with the swarm. It is decorative (`aria-hidden`), stops drawing while off screen, holds still for people who ask for reduced motion, shows the plain logo where WebGL is missing, and is skipped entirely on phones. The renderer is a plain-JS port of the free "Particle Image" component from Framer's Umbra Studio template (Framer's free-content licence allows use and modification in our own projects).
 
 ### Intro Film

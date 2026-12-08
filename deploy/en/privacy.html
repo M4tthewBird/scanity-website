@@ -12,9 +12,9 @@
   <link rel="manifest" href="../site.webmanifest">
   <title>Privacy Policy | Scanity</title>
   <meta name="description" content="How Scanity processes personal data from the contact form and when you visit the website.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Manrope, served from the site itself (assets/fonts, OFL): no third-party request before the first paint -->
+  <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/manrope-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../index.css">
   <link rel="canonical" href="https://scanity.cz/en/privacy.html">
   <link rel="alternate" hreflang="cs" href="https://scanity.cz/ochrana-osobnich-udaju.html">
@@ -24,7 +24,7 @@
 <body>
   <header class="site-header legal-header shell">
     <a href="index.html" aria-label="Scanity home" class="brand">
-      <img src="../assets/scanity_logo.svg" width="31" height="54" alt="Scanity" class="scanity-logo">
+      <img src="../assets/scanity_logo.svg" width="31" height="54" alt="" class="scanity-logo">
       <span>Scanity</span>
     </a>
     <nav class="legal-back" aria-label="Navigation">

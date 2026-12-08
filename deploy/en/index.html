@@ -10,13 +10,33 @@
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="manifest" href="../site.webmanifest">
   <title>3D Scanning and Virtual Tours of Spaces | Scanity</title>
-  <meta name="description" content="3D scanning of spaces, buildings and products. Photorealistic virtual tours and 3D models for real estate, hotels, construction and online stores. We handle the scan and the processing.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="description" content="3D scanning of spaces, buildings and products: photorealistic virtual tours and 3D models for real estate, hotels, construction and online stores.">
+  <!-- Manrope, served from the site itself (assets/fonts, OFL): no third-party request before the first paint -->
+  <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/manrope-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../index.css">
   <link rel="stylesheet" href="../hero-video.css">
   <link rel="stylesheet" href="../hero-swarm.css">
+  <link rel="stylesheet" href="../hero-boot.css">
+  <link rel="stylesheet" href="../hero-home.css">
+  <link rel="stylesheet" href="../hero-reveal.css">
+  <!-- the entrance (hero-reveal.js): decided before the first paint. Once per visit; ?reveal=logo | okno |
+       rozsviceni | off picks one for testing and always plays. Never with reduced motion. -->
+  <script>
+    (function () {
+      var html = document.documentElement;
+      var asked = new URLSearchParams(location.search).get('reveal');
+      var variant = asked === 'okno' || asked === 'rozsviceni' ? asked : 'logo';
+      var seen = false;
+      try { seen = sessionStorage.getItem('scn-reveal') === '1'; } catch (e) {}
+      if (asked === 'off' || (seen && !asked) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      html.classList.add('rv', 'rv-' + variant);
+      // if the entrance's script never starts, the page shows anyway
+      setTimeout(function () {
+        if (!html.classList.contains('rv-live')) html.classList.remove('rv', 'rv-' + variant);
+      }, 2500);
+    })();
+  </script>
   <link rel="canonical" href="https://scanity.cz/en/">
   <link rel="alternate" hreflang="cs" href="https://scanity.cz/">
   <link rel="alternate" hreflang="en" href="https://scanity.cz/en/">
@@ -25,14 +45,14 @@
   <meta property="og:site_name" content="Scanity">
   <meta property="og:url" content="https://scanity.cz/en/">
   <meta property="og:title" content="Scanity | 3D Scanning &amp; Digital Twins">
-  <meta property="og:description" content="3D scanning of spaces, buildings and products. Photorealistic virtual tours and 3D models for real estate, hotels, construction and online stores. We handle the scan and the processing.">
+  <meta property="og:description" content="3D scanning of spaces, buildings and products: photorealistic virtual tours and 3D models for real estate, hotels, construction and online stores.">
   <meta property="og:image" content="https://scanity.cz/assets/og-image-en.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Scanity logo and the line Digital copies of the real world">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://scanity.cz/#org","name":"Scanity","url":"https://scanity.cz/","logo":"https://scanity.cz/assets/icon-512.png","image":"https://scanity.cz/assets/og-image.jpg","email":"sales@scanity.cz","description":"Photorealistic 3D scans of spaces, buildings and products: virtual tours, floor plans, photos and 3D models.","areaServed":[{"@type":"Country","name":"Czech Republic"},{"@type":"Country","name":"Slovakia"},{"@type":"Place","name":"Europe"}],"knowsAbout":["3D scanning","Gaussian splatting","Digital twins","Virtual tours","Product 3D models"]},{"@type":"WebSite","@id":"https://scanity.cz/en/#website","url":"https://scanity.cz/en/","name":"Scanity","inLanguage":"en","publisher":{"@id":"https://scanity.cz/#org"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://scanity.cz/#org","name":"Scanity","url":"https://scanity.cz/","logo":"https://scanity.cz/assets/icon-512.png","image":"https://scanity.cz/assets/og-image.jpg","email":"sales@scanity.cz","description":"Photorealistic 3D scans of spaces, buildings and products: virtual tours, floor plans, photos and 3D models.","areaServed":[{"@type":"Country","name":"Czech Republic"},{"@type":"Country","name":"Slovakia"},{"@type":"Place","name":"Europe"}],"knowsAbout":["3D scanning","Gaussian splatting","Digital twins","Virtual tours","Product 3D models"]},{"@type":"WebSite","@id":"https://scanity.cz/en/#website","url":"https://scanity.cz/en/","name":"Scanity","inLanguage":"en","publisher":{"@id":"https://scanity.cz/#org"}},{"@type":"VideoObject","@id":"https://scanity.cz/en/#intro-video","name":"Scanity intro video","description":"The Scanity intro video: how a 3D scan helps a property or a product stand out, with fly-throughs of real 3D scans of spaces.","inLanguage":"en","thumbnailUrl":"https://scanity.cz/assets/video/poster-en.webp","contentUrl":"https://scanity.cz/assets/video/scanity-intro-en-720p.mp4","uploadDate":"2026-11-17","duration":"PT38.5S","publisher":{"@id":"https://scanity.cz/#org"}}]}</script>
   <script src="../analytics.js" defer></script>
 </head>
 <body>
@@ -42,7 +62,7 @@
       <a href="#top" aria-label="Scanity home" class="brand">
           <img
               src="../assets/scanity_logo.svg" width="31" height="54"
-              alt="Scanity"
+              alt=""
               class="scanity-logo">
           <span>Scanity</span>
       </a>
@@ -77,7 +97,7 @@
       </nav>
       <div class="header-actions">
         <div class="lang-switch" id="langSwitch">
-          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="Language: English">
+          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="EN – language: English">
             EN
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
           </button>
@@ -121,9 +141,23 @@
         </div>
       </div>
 
-      <div class="hero-swarm-stage" data-logo="../assets/scanity-logo-points.svg">
-        <img class="hero-swarm-fallback" src="../assets/scanity_logo.svg" width="31" height="54" alt="">
-      </div>
+      <figure class="boot-reveal hero-boot home-boot no-cloud reveal reveal-3" data-src="../assets/produkty/bota/nexus.sog" data-embed="../embed/scanity-model.js" data-start="Point cloud" data-end="3D model">
+        <div class="boot-stage">
+          <img class="boot-poster" src="../assets/produkty/bota/00.webp" width="834" height="714" alt="The MTS Nexus work boot scanned into 3D" decoding="async" loading="lazy">
+          <div class="boot-hotspots"></div>
+          <button class="boot-start" type="button">View in 3D</button>
+          <div class="boot-tools">
+            <button class="boot-reset" type="button" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+            <button class="boot-labels" type="button" aria-pressed="true" data-hide="Hide labels" data-show="Show labels"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg><span>Hide labels</span></button>
+          </div>
+        </div>
+        <nav class="boot-scans" aria-label="More scans">
+          <span class="boot-scans-title">More scans</span>
+          <a href="#demo" data-scan="ikka_gym">IKKA gym</a>
+          <a href="#demo" data-scan="sanctuaire">Cathedral</a>
+          <a href="#demo" data-scan="face_shield">Face shield</a>
+        </nav>
+      </figure>
 
       <a class="hero-scroll" href="#film">Scroll down <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></a>
     </section>
@@ -370,7 +404,7 @@
       <div class="shell footer-grid">
         <div class="footer-top">
           <a href="#top" aria-label="Scanity home" class="brand">
-            <img src="../assets/scanity_logo.svg" width="31" height="54" alt="Scanity" class="scanity-logo">
+            <img src="../assets/scanity_logo.svg" width="31" height="54" alt="" class="scanity-logo">
             <span>Scanity</span>
           </a>
           <p>We create accurate, photorealistic 3D copies of the real world.</p>
@@ -384,6 +418,7 @@
 
   <script src="../index.js"></script>
   <script src="../hero-video.js" defer></script>
-  <script type="module" src="../hero-swarm.js"></script>
+  <script src="../hero-boot.js" defer></script>
+  <script src="../hero-reveal.js" defer></script>
 </body>
 </html>

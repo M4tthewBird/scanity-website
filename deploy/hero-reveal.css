@@ -1,0 +1,132 @@
+/* --- The page's entrance (hero-reveal.js), on the homepage and the v4 preview, one of three (?reveal= for testing):
+     logo       the homepage's: the mark in the middle of the screen, its name drawn out beside it (as
+                cominvi.com.mx), then the pair melts away and the page's colour lifts
+     okno       v4: Scan-Blue points gather into the mark, then the window opens out of it
+     rozsviceni v4: the points scatter and the page comes into focus, the logo writing itself (as icomat.co.uk)
+   An inline script in the page's head sets html.rv (and html.rv-<variant>) before the first paint, only when the
+   entrance will play: not with reduced motion, not again within the visit, never without the script. --- */
+
+/* until the entrance takes over: the page's colour over everything, so nothing flashes before the first frame
+   (on html: the body's own ::before and ::after are the grain and the notch strip) */
+html.rv::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--cloud);
+}
+
+html.rv.rv-live::after {
+  display: none;
+}
+
+/* the hero's own entrance (index.css .reveal) gives way to this one, also once it has played (rv-done), or the
+   old fade would start over when the entrance hands the page back */
+html.rv .hero .reveal,
+html.rv-done .hero .reveal {
+  animation: none;
+  opacity: 1;
+}
+
+/* what the sequence brings in, held back until it does (after the rule above, and weightier than it) */
+html.rv .hero.hero-swarm .hero-copy h1,
+html.rv .hero.hero-swarm .hero-description,
+html.rv .hero.hero-swarm .hero-actions,
+html.rv .hero.hero-swarm .index-bar > *,
+html.rv .hero.hero-swarm .hero-scroll,
+html.rv-rozsviceni .hero.hero-swarm .hero-boot,
+html.rv-logo .site-header {
+  opacity: 0;
+}
+
+/* the overlay: the page's colour around a window, the points on top */
+.rv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  /* the page's colour until the window's own surround takes over (okno), or the veil (rozsviceni) */
+  background: var(--cloud);
+}
+
+.rv-overlay canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* okno: the window. Transparent itself; its shadow, spread far, is the page's colour all around it, so whatever
+   the window frames is the page beneath. It starts filled, as a tile around the mark. */
+.rv-window {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--cloud));
+  box-shadow: 0 0 0 200vmax var(--cloud);
+  opacity: 0;
+}
+
+/* rozsvíceni: the plain page colour, lifted off as the page comes into focus */
+.rv-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--cloud);
+}
+
+/* the headline, word by word inside line masks (hero-reveal.js wraps them for the entrance, then unwraps) */
+.rv-word {
+  display: inline-block;
+  overflow: hidden;
+  /* room for the accents above and the descenders below, inside the mask */
+  padding: 0.08em 0 0.14em;
+  margin: -0.08em 0 -0.14em;
+  vertical-align: top;
+}
+
+.rv-word > span {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* the logo writing itself (rozsviceni) */
+.rv-letter {
+  display: inline-block;
+  opacity: 0;
+}
+
+/* logo: the mark and its name, centred; the name drawn out from behind the mark */
+.rv-lockup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translate(-50%, -50%);
+}
+
+.rv-lockup img {
+  display: block;
+  width: 26px;
+  height: 45px;
+}
+
+.rv-lockup-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.rv-lockup-name > span {
+  display: block;
+  padding-right: 2px;
+  color: var(--ink);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.035em;
+  /* room for the y's descender inside the mask that draws the name out */
+  line-height: 1.35;
+  -webkit-text-stroke: 0.4px var(--ink);
+}

@@ -11,9 +11,9 @@
   <link rel="manifest" href="../site.webmanifest">
   <title>3D modely sportovišť a kulturních prostor | Scanity</title>
   <meta name="description" content="Výběr sedadla ve 3D se skutečným výhledem, prohlídka skyboxů a prémiových prostor, anotace a napojení na prodej vstupenek.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Manrope, served from the site itself (assets/fonts, OFL): no third-party request before the first paint -->
+  <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/manrope-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../index.css">
   <link rel="canonical" href="https://scanity.cz/sport/">
   <link rel="alternate" hreflang="cs" href="https://scanity.cz/sport/">
@@ -40,7 +40,7 @@
       <a href="../" aria-label="Domovská stránka Scanity" class="brand">
           <img
               src="../assets/scanity_logo.svg" width="31" height="54"
-              alt="Scanity"
+              alt=""
               class="scanity-logo">
           <span>Scanity</span>
       </a>
@@ -58,15 +58,15 @@
               <span class="nav-menu-text">Výběr sedadla ve 3D, skyboxy a prémiové prostory</span>
             </a>
             <a href="../produkty/">
-              <span class="nav-menu-title">Produkty & e-shopy</span>
+              <span class="nav-menu-title">Produkty a e-shopy</span>
               <span class="nav-menu-text">3D modely a fotky pro celé portfolio produktů</span>
             </a>
             <a href="../hotely/">
-              <span class="nav-menu-title">Hotely & ubytování</span>
+              <span class="nav-menu-title">Hotely a ubytování</span>
               <span class="nav-menu-text">Pokoje a prostory k prohlédnutí před rezervací</span>
             </a>
             <a href="../stavebnictvi/">
-              <span class="nav-menu-title">Stavebnictví & správa budov</span>
+              <span class="nav-menu-title">Stavebnictví a správa budov</span>
               <span class="nav-menu-text">Digitální dvojče stavby a historie jejího stavu</span>
             </a>
             <a class="nav-menu-all" href="../#solutions">Přehled všech využití <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
@@ -75,7 +75,7 @@
       </nav>
       <div class="header-actions">
         <div class="lang-switch" id="langSwitch">
-          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="Jazyk: čeština">
+          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="CS – jazyk: čeština">
             CS
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
           </button>
@@ -96,9 +96,9 @@
         <div class="mobile-subnav">
           <a href="../reality/">Realitní trh</a>
           <a href="../sport/" aria-current="page">Sportoviště a kulturní eventy</a>
-          <a href="../produkty/">Produkty & e-shopy</a>
-          <a href="../hotely/">Hotely & ubytování</a>
-          <a href="../stavebnictvi/">Stavebnictví & správa budov</a>
+          <a href="../produkty/">Produkty a e-shopy</a>
+          <a href="../hotely/">Hotely a ubytování</a>
+          <a href="../stavebnictvi/">Stavebnictví a správa budov</a>
         </div>
         <a href="#contact">Kontaktujte nás</a>
         <div class="mobile-lang">
@@ -324,7 +324,7 @@
       <div class="shell footer-grid">
         <div class="footer-top">
           <a href="../" aria-label="Domovská stránka Scanity" class="brand">
-            <img src="../assets/scanity_logo.svg" width="31" height="54" alt="Scanity" class="scanity-logo">
+            <img src="../assets/scanity_logo.svg" width="31" height="54" alt="" class="scanity-logo">
             <span>Scanity</span>
           </a>
           <p>Tvoříme přesné a fotorealistické 3D kopie reálného světa.</p>

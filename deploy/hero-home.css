@@ -1,0 +1,61 @@
+/* --- Homepage: the live 3D boot (hero-boot.js) where the point-cloud logo stood, beside the headline. No slider:
+   the boot sweeps itself from Scan-Blue points into the model on entering; the datasheet labels sit on it, the
+   other scans are under it. Above the headline on tablets; phones keep their headline-first hero without it. --- */
+
+/* no point cloud on the homepage: the boot loads during the entrance and comes in as the finished model, so no still
+   of the point cloud before it; the model fades and settles in */
+.home-boot.no-cloud .boot-poster {
+  display: none;
+}
+
+.home-boot.no-cloud .boot-model {
+  transform: scale(0.97);
+  transition: opacity 0.9s ease, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-boot.no-cloud[data-state="live"] .boot-model {
+  transform: none;
+}
+
+.home-boot {
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+}
+
+/* as large as the first screen allows beside the headline: the frame plus the caption and the scans fit between
+   the bar and the "scroll down" pill, and never taller than the column's width allows */
+.home-boot .boot-stage {
+  aspect-ratio: 6 / 5;
+  max-height: clamp(360px, calc(100svh - 290px), 760px);
+}
+
+/* the side scroll-nav (index.js) floats at the right edge: where the page is not wide enough to leave it room
+   beside the content, the boot keeps clear of it */
+@media (min-width: 1001px) and (max-width: 1520px) {
+  .home-boot {
+    padding-right: 56px;
+  }
+}
+
+/* tablets: above the headline, where the logo was */
+@media (max-width: 1000px) {
+  .home-boot {
+    order: -1;
+    width: min(100%, 600px);
+    margin: 0 auto 8px;
+  }
+
+  .home-boot .boot-stage {
+    aspect-ratio: auto;
+    height: clamp(300px, 46svh, 480px);
+    max-height: none;
+  }
+}
+
+/* phones: the hero stays the headline right under the bar, then the film (as the logo was not there either) */
+@media (max-width: 760px) {
+  .home-boot {
+    display: none;
+  }
+}

@@ -12,14 +12,32 @@
   <link rel="manifest" href="site.webmanifest">
   <title>3D skenování a virtuální prohlídky prostorů | Scanity</title>
   <meta name="description" content="3D skenování prostorů, budov a produktů. Fotorealistické virtuální prohlídky a 3D modely pro reality, hotely, stavby a e-shopy. Sken i zpracování zajistíme.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Manrope, served from the site itself (assets/fonts, OFL): no third-party request before the first paint -->
+  <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="index.css">
   <link rel="stylesheet" href="hero-video.css">
   <link rel="stylesheet" href="hero-swarm.css">
   <link rel="stylesheet" href="hero-index.css">
   <link rel="stylesheet" href="hero-v4.css">
+  <link rel="stylesheet" href="hero-reveal.css">
+  <!-- the entrance (hero-reveal.js): decided before the first paint. ?reveal=okno | rozsviceni | off picks it for
+       testing and always plays; without it the window plays once per visit. Never with reduced motion. -->
+  <script>
+    (function () {
+      var html = document.documentElement;
+      var asked = new URLSearchParams(location.search).get('reveal');
+      var variant = asked === 'rozsviceni' ? 'rozsviceni' : 'okno';
+      var seen = false;
+      try { seen = sessionStorage.getItem('scn-reveal') === '1'; } catch (e) {}
+      if (asked === 'off' || (seen && !asked) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      html.classList.add('rv', 'rv-' + variant);
+      // if the entrance's script never starts, the page shows anyway
+      setTimeout(function () {
+        if (!html.classList.contains('rv-live')) html.classList.remove('rv', 'rv-' + variant);
+      }, 2500);
+    })();
+  </script>
   <link rel="modulepreload" href="embed/scanity-model.js">
   <link rel="modulepreload" href="embed/playcanvas.min.js">
   <link rel="stylesheet" href="hero-boot.css">
@@ -48,7 +66,7 @@
       <a href="#top" aria-label="Domovská stránka Scanity" class="brand">
           <img
               src="assets/scanity_logo.svg" width="31" height="54"
-              alt="Scanity"
+              alt=""
               class="scanity-logo">
           <span>Scanity</span>
       </a>
@@ -92,7 +110,7 @@
       </nav>
       <div class="header-actions">
         <div class="lang-switch" id="langSwitch">
-          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="Jazyk: čeština">
+          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="CS – jazyk: čeština">
             CS
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
           </button>
@@ -432,7 +450,7 @@
       <div class="shell footer-grid">
         <div class="footer-top">
           <a href="#top" aria-label="Domovská stránka Scanity" class="brand">
-            <img src="assets/scanity_logo.svg" width="31" height="54" alt="Scanity" class="scanity-logo">
+            <img src="assets/scanity_logo.svg" width="31" height="54" alt="" class="scanity-logo">
             <span>Scanity</span>
           </a>
           <p>Tvoříme přesné a fotorealistické 3D kopie reálného světa.</p>
@@ -447,6 +465,7 @@
   <script src="index.js"></script>
   <script type="module" src="hero-header.js"></script>
   <script src="hero-boot.js" defer></script>
+  <script src="hero-reveal.js" defer></script>
   <script src="hero-video.js" defer></script>
 </body>
 </html>

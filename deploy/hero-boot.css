@@ -22,12 +22,20 @@
   max-height: clamp(380px, calc(100svh - 480px), 880px);
 }
 
+/* The drawing reaches past the frame: the boot, turning, can stand taller or wider than the frame without being cut
+   off at its edges (the canvas is transparent, so the overhang is just more page). The labels share the canvas's
+   box, as their places are worked out in it. hero-boot.js sets the camera back to match (BLEED there). */
+.boot-poster,
+.boot-model,
+.boot-hotspots {
+  position: absolute;
+  inset: -16% -6%;
+}
+
 .boot-poster,
 .boot-model {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
 }
 
 .boot-model {
@@ -145,8 +153,6 @@
 
 /* ---- labels: a Scan-Blue dot and a dark chip; the datasheet's text drops out of it ---- */
 .boot-hotspots {
-  position: absolute;
-  inset: 0;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -296,6 +302,8 @@
 /* the caption, centred under the frame (between the slider and the other scans); its how-to goes once the boot is
    turned */
 .boot-hint {
+  position: relative;
+  z-index: 2;
   margin: 0;
   color: var(--muted);
   font-size: 0.74rem;
@@ -316,7 +324,10 @@
 }
 
 /* under the slider: the other scans, in the demo section below */
+/* (above the canvas's overhang, which reaches down over them) */
 .boot-scans {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

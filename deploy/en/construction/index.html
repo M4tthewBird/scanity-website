@@ -11,9 +11,9 @@
   <link rel="manifest" href="../../site.webmanifest">
   <title>3D scanning for construction and buildings | Scanity</title>
   <meta name="description" content="A digital twin of a building or site you can walk through from the office. See what market data says about 3D scanning in construction.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Manrope, served from the site itself (assets/fonts, OFL): no third-party request before the first paint -->
+  <link rel="preload" href="../../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/manrope-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../index.css">
   <link rel="canonical" href="https://scanity.cz/en/construction/">
   <link rel="alternate" hreflang="cs" href="https://scanity.cz/stavebnictvi/">
@@ -40,7 +40,7 @@
       <a href="../" aria-label="Scanity home" class="brand">
           <img
               src="../../assets/scanity_logo.svg" width="31" height="54"
-              alt="Scanity"
+              alt=""
               class="scanity-logo">
           <span>Scanity</span>
       </a>
@@ -75,7 +75,7 @@
       </nav>
       <div class="header-actions">
         <div class="lang-switch" id="langSwitch">
-          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="Language: English">
+          <button type="button" class="lang-toggle" id="langToggle" aria-expanded="false" aria-controls="langMenu" aria-label="EN – language: English">
             EN
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
           </button>
@@ -265,7 +265,7 @@
       <div class="shell footer-grid">
         <div class="footer-top">
           <a href="../" aria-label="Scanity home" class="brand">
-            <img src="../../assets/scanity_logo.svg" width="31" height="54" alt="Scanity" class="scanity-logo">
+            <img src="../../assets/scanity_logo.svg" width="31" height="54" alt="" class="scanity-logo">
             <span>Scanity</span>
           </a>
           <p>We create accurate, photorealistic 3D copies of the real world.</p>

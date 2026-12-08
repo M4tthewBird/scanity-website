@@ -213,8 +213,10 @@ class ScanityModel extends HTMLElement {
         this._applyCamera();
 
         this._velocity.zoom = 1;
-        app.on('update', (dt) => this._update(dt));
-        app.on('frameend', () => this.dispatchEvent(new Event('frame')));
+        // while inactive (off screen, setActive(false)) nothing moves and nothing is drawn: no camera or auto-rotation
+        // update (which would also make the splats re-sort), no frame event for the page's own per-frame work
+        app.on('update', (dt) => this._active !== false && this._update(dt));
+        app.on('frameend', () => this._active !== false && this.dispatchEvent(new Event('frame')));
         app.start();
 
         // the scan
@@ -459,9 +461,16 @@ class ScanityModel extends HTMLElement {
         return this._camera ?? null;
     }
 
-    /** Stops drawing (false) while the element is off screen, and resumes (true). */
+    /** Pauses everything (false) while the element is off screen: drawing, the camera and the auto-rotation, the
+     *  per-frame event; resumes (true) where it stopped. The engine's own loop keeps ticking, with nothing to do. */
     setActive(on) {
-        if (this._app) this._app.autoRender = on;
+        this._active = on;
+        if (this._app) {
+            this._app.autoRender = on;
+            if (on) this._app.renderNextFrame = true;
+        }
+        // the idle auto-rotation waits its usual pause again after coming back, instead of jumping
+        if (on) this.poke();
     }
 
     cameraPosition() {
