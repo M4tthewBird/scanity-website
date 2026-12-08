@@ -3351,3 +3351,32 @@ html:has(.industry-bar) {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Smooth scrolling (smooth-scroll.js, Lenis): its own rules, and the CSS smooth scrolling off while it runs, as
+   the two would fight over every frame
+   ========================================================================== */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis {
+  scroll-behavior: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+/* while the page glides, a wheel over an embedded viewer keeps scrolling the page */
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}

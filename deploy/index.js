@@ -608,13 +608,16 @@ if (scrollNavUp && scrollNavDown && scrollNavFitsViewport) {
   // "platform" and "demo" land on a fixed landmark instead of their own section
   // top: platform starts just under the trust-strip's bottom border, and demo
   // stops just past the viewer frame's bottom edge.
+  // through smooth-scroll.js where it runs (the same glide as the wheel), natively otherwise
+  const scrollToStop = (target, behavior) => (window.scanityScrollTo || ((t, b) => (typeof t === 'number' ? window.scrollTo({ top: t, behavior: b }) : t.scrollIntoView({ behavior: b, block: 'start' }))))(target, behavior);
+
   const goTo = (stop) => {
     const behavior = prefersReducedMotion ? 'auto' : 'smooth';
 
     if (stop.id === 'platform') {
       const strip = document.querySelector('.trust-strip');
       if (strip) {
-        window.scrollTo({ top: window.scrollY + strip.getBoundingClientRect().bottom + 20, behavior });
+        scrollToStop(window.scrollY + strip.getBoundingClientRect().bottom + 20, behavior);
         return;
       }
     }
@@ -623,12 +626,12 @@ if (scrollNavUp && scrollNavDown && scrollNavFitsViewport) {
       const viewerFrame = document.getElementById('demoViewerFrame');
       if (viewerFrame) {
         const top = window.scrollY + viewerFrame.getBoundingClientRect().bottom - window.innerHeight + 10;
-        window.scrollTo({ top, behavior });
+        scrollToStop(top, behavior);
         return;
       }
     }
 
-    stop.scrollIntoView({ behavior, block: 'start' });
+    scrollToStop(stop, behavior);
   };
 
   const updateButtons = () => {

@@ -435,7 +435,8 @@
           : bottom - frameTop <= room
             ? frameTop - headerH - (room - (bottom - frameTop)) / 2 // the frame alone, whole
             : bottom - innerHeight + 12; // taller than the screen: its bottom edge in view
-      scrollTo({ top: Math.max(0, y), behavior });
+      // through smooth-scroll.js where it runs (the same glide as the wheel), natively otherwise
+      (window.scanityScrollTo || ((t, b) => (typeof t === 'number' ? window.scrollTo({ top: t, behavior: b }) : t.scrollIntoView({ behavior: b, block: 'start' }))))(Math.max(0, y), behavior);
       history.replaceState(null, '', '#demo');
     });
   }
