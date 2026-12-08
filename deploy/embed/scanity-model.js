@@ -10,6 +10,7 @@
 // Methods: load(), flyTo(position, ms), project(point), rayHitsSphere(clientX, clientY, centre, radius),
 //          cameraPosition(), aspect(), poke() (counts as interaction for the idle auto-rotation), setActive(on).
 // Getters: splat (the gsplat component), cameraEntity.
+// Performance: maxPixelRatio and idleFps (properties, set before load), hold(ms), redraw().
 // Events: progress (detail: 0..1), load, frame (every rendered frame), interact, error (detail: Error).
 //
 // Coordinates are the viewer's: the scan turned upside down (0, 0, 180), as PlayCanvas and SuperSplat show it.
@@ -101,6 +102,13 @@ class ScanityModel extends HTMLElement {
         this.canvas = root.querySelector('canvas');
         this.orbit = { ...ORBIT_DEFAULTS };
         this.autoRotatePaused = false;
+        // performance: the device pixel ratio drawn at most (null = the screen's), and the frame rate of the idle
+        // auto-rotation (0 = every frame); dragging, zooming and glides always draw every frame
+        this.maxPixelRatio = null;
+        this.idleFps = 0;
+        this._holdUntil = 0;
+        this._lastDraw = 0;
+        this._acc = 0;
         this._settings = null;
         this._loading = null;
     }
@@ -163,7 +171,7 @@ class ScanityModel extends HTMLElement {
         });
         this._app = app;
         const device = app.graphicsDevice;
-        device.maxPixelRatio = window.devicePixelRatio;
+        device.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this.maxPixelRatio ?? Infinity);
         app.setCanvasFillMode(pc.FILLMODE_NONE);
         app.setCanvasResolution(pc.RESOLUTION_AUTO);
         // splat rendering as the Scanity viewer sets it up (WebGL: sorted on the cpu, which needs the centres)
@@ -215,8 +223,33 @@ class ScanityModel extends HTMLElement {
         this._velocity.zoom = 1;
         // while inactive (off screen, setActive(false)) nothing moves and nothing is drawn: no camera or auto-rotation
         // update (which would also make the splats re-sort), no frame event for the page's own per-frame work
-        app.on('update', (dt) => this._active !== false && this._update(dt));
-        app.on('frameend', () => this._active !== false && this.dispatchEvent(new Event('frame')));
+        // Each tick decides whether anything moves and is drawn:
+        // - inactive (off screen) or held (the page is scrolling): nothing; the held time is not made up afterwards
+        // - the idle auto-rotation: at idleFps, the time in between added to the next step so the turn stays even
+        // - a card open over a still boot: nothing until something changes
+        // - otherwise (dragging, zooming, a glide, the easing after them): every frame
+        // The frame event fires only after a frame that was drawn, so the page's per-frame work follows the drawing.
+        app.on('update', (dt) => {
+            const now = performance.now();
+            if (this._active === false || now < this._holdUntil) {
+                app.autoRender = false;
+                this._drew = app.renderNextFrame;
+                return;
+            }
+            this._acc += dt;
+            const idle = !this._dragging && !this._glide && now - this._lastInteraction > this.orbit.idleDelay;
+            let draw = true;
+            if (idle && this.autoRotatePaused) draw = false;
+            else if (idle && this.idleFps > 0 && now - this._lastDraw < 1000 / this.idleFps - 4) draw = false;
+            if (draw) {
+                this._update(this._acc);
+                this._acc = 0;
+                this._lastDraw = now;
+            }
+            app.autoRender = draw;
+            this._drew = draw || app.renderNextFrame;
+        });
+        app.on('frameend', () => this._drew && this.dispatchEvent(new Event('frame')));
         app.start();
 
         // the scan
@@ -465,12 +498,20 @@ class ScanityModel extends HTMLElement {
      *  per-frame event; resumes (true) where it stopped. The engine's own loop keeps ticking, with nothing to do. */
     setActive(on) {
         this._active = on;
-        if (this._app) {
-            this._app.autoRender = on;
-            if (on) this._app.renderNextFrame = true;
-        }
+        this._acc = 0;
+        if (this._app && on) this._app.renderNextFrame = true;
         // the idle auto-rotation waits its usual pause again after coming back, instead of jumping
         if (on) this.poke();
+    }
+
+    /** Holds the drawing for ms (e.g. while the page scrolls, so the scroll has the machine to itself). */
+    hold(ms) {
+        this._holdUntil = Math.max(this._holdUntil, performance.now() + ms);
+    }
+
+    /** Draws the next frame even when nothing moves (after a label or size change). */
+    redraw() {
+        if (this._app) this._app.renderNextFrame = true;
     }
 
     cameraPosition() {

@@ -212,6 +212,10 @@
     model.settings = SETTINGS;
     model.transform = TRANSFORM;
     model.orbit = { ...model.orbit, target: CENTRE, position: START_FROM, fov: VIEW.fov, minDistance: VIEW.near, maxDistance: VIEW.far, wheel: 'ctrl' };
+    // smooth pages first: drawn at most at 1.5x the CSS pixels (the sharpening pass keeps it crisp), the idle
+    // turning at 30 frames a second (dragging stays at the screen's rate)
+    model.maxPixelRatio = 1.5;
+    model.idleFps = 30;
     stage.prepend(model);
 
     // the boot is wider than tall: a frame narrower than square needs the camera further back
@@ -280,11 +284,29 @@
       });
       return spot;
     });
+    // the labels' sizes and the layer's box, read once (and again when the layer is resized or the fonts arrive),
+    // so the per-frame placing below only writes
+    let sized = false;
+    let layerW = 0;
+    let layerH = 0;
+    const measure = () => {
+      layerW = layer.clientWidth;
+      layerH = layer.clientHeight;
+      for (const s of spots) s.size = { width: s.el.offsetWidth, cardW: s.card.offsetWidth, cardH: s.card.offsetHeight, bodyW: s.body.offsetWidth, bodyH: s.body.offsetHeight };
+      sized = true;
+    };
+    new ResizeObserver(() => {
+      sized = false;
+      model.redraw();
+    }).observe(layer);
+    document.fonts?.ready.then(() => (sized = false));
+
     const refreshOpen = () => {
       for (const s of spots) s.el.classList.toggle('is-open', !!(s.hover || s.pinned));
       // the boot holds still while a card is open
       model.autoRotatePaused = spots.some((s) => s.el.classList.contains('is-open'));
       model.poke();
+      model.redraw();
     };
     // a tap on the boot itself closes a pinned card
     model.addEventListener('pointerdown', () => {
@@ -301,6 +323,7 @@
       btn.setAttribute('aria-pressed', String(on));
       btn.querySelector('span').textContent = on ? btn.dataset.hide : btn.dataset.show;
       layer.classList.toggle('is-off', !on);
+      model.redraw();
     });
     // the hint goes once the visitor has turned the boot
     model.addEventListener('interact', () => figure.classList.add('is-used'), { once: true });
@@ -318,6 +341,8 @@
 
     // only draw while the section is on screen
     new IntersectionObserver((entries) => model.setActive(entries.some((e) => e.isIntersecting))).observe(figure);
+    // while the page scrolls the boot holds still, so the scroll has the machine to itself; it turns on once it stops
+    addEventListener('scroll', () => model.hold(180), { passive: true });
 
     // every frame: the sweep follows the screen's left-to-right, the labels follow the boot
     model.addEventListener('frame', () => {
@@ -350,31 +375,36 @@
         dirty = false;
       }
 
-      // the labels' layer shares the canvas's box (it overhangs the frame)
-      const w = layer.clientWidth;
-      const h = layer.clientHeight;
+      // nothing to place while the labels are not shown
+      if (!figure.classList.contains('is-revealed') || layer.classList.contains('is-off')) return;
+      if (!sized) measure();
+      const w = layerW;
+      const h = layerH;
       const cam = model.cameraPosition();
       const midX = model.project(CENTRE).x;
+      // only writes here, no reads of the page's layout: the sizes are measured once (measure()), not every frame
       for (const s of spots) {
         const { x, y } = model.project(s.at);
         const toCam = cam.map((c, i) => c - s.at[i]);
         const d = Math.hypot(...toCam) || 1;
         const facing = (s.normal[0] * toCam[0] + s.normal[1] * toCam[1] + s.normal[2] * toCam[2]) / d > -0.05;
-        s.el.classList.toggle('is-back', !facing);
+        if (s.back !== !facing) s.el.classList.toggle('is-back', (s.back = !facing));
         // the label reads away from the boot's middle, unless that would leave the frame
-        const width = s.el.offsetWidth;
+        const { width, cardW, cardH, bodyW, bodyH } = s.size;
         let leftwards = x < midX;
         if (leftwards && x - width < 4) leftwards = false;
         else if (!leftwards && x + width > w - 4) leftwards = true;
-        s.el.classList.toggle('is-left', leftwards);
+        if (s.left !== leftwards) s.el.classList.toggle('is-left', (s.left = leftwards));
         const left = leftwards ? x - width : x;
-        s.el.style.transform = `translate(${left.toFixed(1)}px, ${(y - 13).toFixed(1)}px)`;
+        const t = `translate(${left.toFixed(1)}px, ${(y - 13).toFixed(1)}px)`;
+        if (t !== s.t) s.el.style.transform = s.t = t;
         // the card keeps inside the frame: slid back from the side, and above the label near the bottom
-        const cardLeft = leftwards ? left : left + width - s.card.offsetWidth;
-        const bodyLeft = leftwards ? cardLeft + s.card.offsetWidth - s.body.offsetWidth : cardLeft;
-        const shift = Math.min(0, w - 6 - (bodyLeft + s.body.offsetWidth)) + Math.max(0, 6 - bodyLeft);
-        s.body.style.translate = `${shift.toFixed(0)}px 0`;
-        s.el.classList.toggle('is-up', y + 13 + s.card.offsetHeight + s.body.offsetHeight > h - 6);
+        const cardLeft = leftwards ? left : left + width - cardW;
+        const bodyLeft = leftwards ? cardLeft + cardW - bodyW : cardLeft;
+        const shift = `${(Math.min(0, w - 6 - (bodyLeft + bodyW)) + Math.max(0, 6 - bodyLeft)).toFixed(0)}px 0`;
+        if (shift !== s.shift) s.body.style.translate = s.shift = shift;
+        const up = y + 13 + cardH + bodyH > h - 6;
+        if (s.up !== up) s.el.classList.toggle('is-up', (s.up = up));
       }
     });
   };
