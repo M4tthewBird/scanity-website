@@ -212,9 +212,8 @@
     model.settings = SETTINGS;
     model.transform = TRANSFORM;
     model.orbit = { ...model.orbit, target: CENTRE, position: START_FROM, fov: VIEW.fov, minDistance: VIEW.near, maxDistance: VIEW.far, wheel: 'ctrl' };
-    // smooth pages first: drawn at most at 1.5x the CSS pixels (the sharpening pass keeps it crisp), the idle
-    // turning at 30 frames a second (dragging stays at the screen's rate)
-    model.maxPixelRatio = 1.5;
+    // the boot at the screen's full resolution (the user, 2026-12-08: its quality comes first); the idle turning at
+    // 30 frames a second (dragging stays at the screen's rate)
     model.idleFps = 30;
     stage.prepend(model);
 
