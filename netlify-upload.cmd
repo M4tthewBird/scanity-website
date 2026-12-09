@@ -1,10 +1,11 @@
 @echo off
 rem Prepares the website for a manual Netlify deploy: copies deploy\ into netlify-upload\
-rem without the editor folders (.impeccable, .vscode), then opens it. Drag the opened
+rem without the editor folders (.impeccable, .vscode) and the scanning proof of concept (scan-poc, GitHub
+rem Pages only for now), then opens it. Drag the opened
 rem netlify-upload folder onto the site's Deploys page in Netlify.
 
 cd /d "%~dp0"
-robocopy deploy netlify-upload /MIR /XD .impeccable .vscode /NFL /NDL /NJH /NJS /NP >nul
+robocopy deploy netlify-upload /MIR /XD .impeccable .vscode scan-poc /NFL /NDL /NJH /NJS /NP >nul
 if %ERRORLEVEL% GEQ 8 (
     echo Kopirovani selhalo.
     pause

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <title>Scanity – test skenování</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="poc.css">
+</head>
+<body>
+  <!-- Proof of concept of self-service scanning: the phone's camera, a live sparse 3D map of the room from
+       visual SLAM (AlvaAR), shown in the camera view and as a minimap from above, live warnings, and a
+       recorded video for Spirula. Not linked from the site; served by GitHub Pages only (kept out of the
+       Netlify upload). -->
+  <video id="cam" playsinline muted autoplay hidden></video>
+  <canvas id="xrcanvas" hidden></canvas>
+  <canvas id="dots"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="mapbox">
+      <canvas id="minimap" width="150" height="150" aria-label="Minimapa: místnost shora"></canvas>
+      <span class="cover" id="cover" title="Dobře nasnímaná místa"></span>
+    </div>
+    <div class="status" id="status">Spouštím…</div>
+    <button class="stats" id="stats" type="button" aria-label="Technické údaje"></button>
+    <p class="warn" id="warn" role="status" aria-live="polite"></p>
+    <div class="bar">
+      <button class="ghost" id="reset" type="button">Znovu</button>
+      <button class="rec" id="rec" type="button" aria-label="Natáčet"><span></span></button>
+      <span class="time" id="time">0:00</span>
+    </div>
+  </div>
+
+  <section class="sheet" id="intro">
+    <img src="../assets/favicon.svg" alt="" width="44" height="44">
+    <h1>Test skenování</h1>
+    <p>Telefon z obrazu kamery průběžně mapuje prostor. Body na stěnách a nábytku se v obraze barví: <b class="y">žlutě</b> to, co je natočené z jedné strany, <b class="b">modře</b> to, co je natočené z více stran.</p>
+    <p>Minimapa vlevo nahoře ukazuje místnost shora a kudy jste šli. Cílem je mít ji celou modrou.</p>
+    <p class="small">Prohlížeč se zeptá na kameru a na pohybové senzory. Obojí potřebujeme.</p>
+    <p class="small credit">Mapování prostoru: <span id="engine">…</span><span id="credit8w" hidden>. 8th Wall Engine © 2026 Niantic Spatial, Inc., poskytnuto bez záruky podle <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>; Scanity není s Niantic Spatial nijak spojena</span>.</p>
+    <button class="primary" id="start" type="button">Začít</button>
+    <p class="error" id="error" hidden></p>
+  </section>
+
+  <section class="sheet" id="done" hidden>
+    <h2>Video je hotové</h2>
+    <p id="summary"></p>
+    <a class="primary" id="save" download>Uložit video</a>
+    <button class="ghost" id="share" type="button" hidden>Sdílet</button>
+    <button class="ghost" id="again" type="button">Zpět ke kameře</button>
+  </section>
+
+  <script type="module" src="poc.js"></script>
+</body>
+</html>

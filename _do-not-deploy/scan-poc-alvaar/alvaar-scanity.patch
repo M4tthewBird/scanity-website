@@ -1,0 +1,112 @@
+diff --git a/src/slam/src/embind.cpp b/src/slam/src/embind.cpp
+index 8b8c2ed..d59fd5c 100755
+--- a/src/slam/src/embind.cpp
++++ b/src/slam/src/embind.cpp
+@@ -15,5 +15,6 @@ EMSCRIPTEN_BINDINGS(Module)
+         .function("findCameraPoseWithIMU", &System::findCameraPoseWithIMU, allow_raw_pointers())
+         .function("findCameraPose", &System::findCameraPose, allow_raw_pointers())
+         .function("findPlane", &System::findPlane)
+-        .function("getFramePoints", &System::getFramePoints);
++        .function("getFramePoints", &System::getFramePoints)
++        .function("getMapPoints", &System::getMapPoints);
+ }
+\ No newline at end of file
+diff --git a/src/slam/src/system.cpp b/src/slam/src/system.cpp
+index 13be679..81e464f 100755
+--- a/src/slam/src/system.cpp
++++ b/src/slam/src/system.cpp
+@@ -1,4 +1,5 @@
+ #include "system.hpp"
++#include <unordered_set>
+ #include <memory>
+ #include <iostream>
+ 
+@@ -140,8 +141,8 @@ int System::getFramePoints(int pointsPtr)
+ {
+     auto *data = reinterpret_cast<int *>(pointsPtr);
+ 
+-    int numPoints = currFrame_->getKeypoints2d().size();
+-    int n = std::min(numPoints * 2, 4096);
++    int numPoints = std::min((int) currFrame_->getKeypoints2d().size(), 2048);
++    int n = numPoints;
+ 
+     for (int i = 0, j = 0; i < n; ++i)
+     {
+@@ -153,6 +154,35 @@ int System::getFramePoints(int pointsPtr)
+     return numPoints;
+ }
+ 
++int System::getMapPoints(int dataPtr, int maxPoints)
++{
++    auto *data = reinterpret_cast<float *>(dataPtr);
++
++    std::unordered_set<int> inFrame;
++    for (const auto &kp : currFrame_->getKeypoints3d())
++    {
++        inFrame.insert(kp.keypointId_);
++    }
++
++    int n = 0;
++    for (const auto &it : mapManager_->mapMapPoints_)
++    {
++        if (n >= maxPoints) break;
++        const auto &mp = it.second;
++        if (!mp || !mp->is3d_) continue;
++        const Eigen::Vector3d p = mp->getPoint();
++        float *d = data + n * 5;
++        d[0] = (float) it.first;
++        d[1] = (float) p.x();
++        d[2] = (float) p.y();
++        d[3] = (float) p.z();
++        d[4] = inFrame.count(it.first) ? 1.f : 0.f;
++        n++;
++    }
++
++    return n;
++}
++
+ int System::processCameraPose(cv::Mat &image, double timestamp)
+ {
+     currFrame_->id_++;
+diff --git a/src/slam/src/system.hpp b/src/slam/src/system.hpp
+index 8d4a929..56f9500 100755
+--- a/src/slam/src/system.hpp
++++ b/src/slam/src/system.hpp
+@@ -37,6 +37,9 @@ public:
+ 
+     int getFramePoints(int pointsPtr);
+ 
++    // Scanity: every 3d map point as [id, x, y, z, inCurrentFrame], up to maxPoints; returns the count
++    int getMapPoints(int dataPtr, int maxPoints);
++
+ private:
+     cv::Mat processPlane(std::vector<Eigen::Vector3d> mapPoints, Sophus::SE3d Twc, int numIterations = 50);
+ 
+diff --git a/src/system.js b/src/system.js
+index 585ae9b..5123bab 100644
+--- a/src/system.js
++++ b/src/system.js
+@@ -65,6 +65,7 @@ class AlvaAR
+         this.memPts = new SharedMemory( wasm.module, wasm.module.HEAPU32, 4096 );
+         this.memIMU = new SharedMemory( wasm.module, wasm.module.HEAPF64, 256 );
+         this.memImg = new SharedMemory( wasm.module, wasm.module.HEAPU8, width * height * 4 );
++        this.memMap = new SharedMemory( wasm.module, wasm.module.HEAPF32, 16384 * 5 );
+ 
+         this.system = new wasm.module.System();
+         this.system.configure(
+@@ -230,6 +231,15 @@ class AlvaAR
+         return points;
+     }
+ 
++    // Scanity: the 3d map points, as a Float32Array of [id, x, y, z, inCurrentFrame] * count (valid until
++    // the next call into the SLAM)
++    getMapPoints()
++    {
++        const n = this.system.getMapPoints( this.memMap.ptr, 16384 );
++
++        return this.memMap.read( n * 5 );
++    }
++
+     reset()
+     {
+         this.system.reset();
