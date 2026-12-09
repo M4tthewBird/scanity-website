@@ -1081,6 +1081,27 @@ h1, h2, h3, p {
   box-shadow: 0 30px 90px color-mix(in srgb, var(--shadow) 10%, transparent);
 }
 
+/* the viewer over the whole screen, where the browser gives its iframe no fullscreen of its own (iPhone; index.js):
+   above the header and everything else, clear of the notch and the home bar, the page behind it still */
+.demo-viewer-frame.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html.viewer-is-fullscreen,
+html.viewer-is-fullscreen body {
+  overflow: hidden;
+}
+
 .demo-viewer {
   flex: 1;
   width: 100%;

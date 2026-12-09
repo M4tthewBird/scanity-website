@@ -107,14 +107,18 @@ html.rv-logo .site-header {
   transform: translate(-50%, -50%);
 }
 
+/* both start unseen (the mark transparent, the name at no width): the overlay goes in before the animation starts,
+   which waits for the mark's image, and nothing may show before it */
 .rv-lockup img {
   display: block;
   width: 26px;
   height: 45px;
+  opacity: 0;
 }
 
 .rv-lockup-name {
   display: block;
+  width: 0;
   overflow: hidden;
   white-space: nowrap;
 }

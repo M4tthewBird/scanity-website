@@ -354,6 +354,22 @@ if (viewerFrame) {
     if (viewerLoadingStatus) viewerLoadingStatus.textContent = '';
   });
 
+  // Fullscreen where the browser has none for the viewer's iframe (iPhone Safari): the viewer then asks its page
+  // ('requestFullscreen' / 'exitFullscreen' posted to the parent, scanity-viewer src/fullscreen.ts), and the page
+  // spreads the viewer's frame over the whole screen itself, the page behind it held still. Only messages from
+  // this frame's own viewer count; a newly loaded scan starts out of fullscreen.
+  const setViewerFullscreen = (on) => {
+    viewerFrame.classList.toggle('is-fullscreen', on);
+    document.documentElement.classList.toggle('viewer-is-fullscreen', on);
+    if (window.__lenis) window.__lenis[on ? 'stop' : 'start']();
+  };
+  window.addEventListener('message', (event) => {
+    if (event.source !== viewerIframe.contentWindow) return;
+    if (event.data === 'requestFullscreen') setViewerFullscreen(true);
+    else if (event.data === 'exitFullscreen') setViewerFullscreen(false);
+  });
+  viewerIframe.addEventListener('load', () => setViewerFullscreen(false));
+
   const loadViewerSrc = (src) => {
     viewerIframe.dataset.src = src;
     viewerFrame.classList.add('is-loaded', 'is-loading');
