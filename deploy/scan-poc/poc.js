@@ -5,14 +5,18 @@
 // sparse 3D map of the room as it goes: photogrammetry, live, in low resolution. From that:
 //   - in the camera view, the room's points, coloured by how well they are filmed (yellow from one
 //     direction, blue from several), so the user sees what is captured;
-//   - a minimap (top left): the model as it grows, a 3D cloud of the points seen at an angle from above
-//     (or a plan, tap to switch), with the path and where the phone looks;
+//   - a minimap (top left): the model as it grows, a dense 3D cloud (depth from a neural network on
+//     the GPU, about twice a second, scaled to the SLAM's map: dense.js) seen at an angle from above, with
+//     the path and where the phone looks;
 //   - live warnings (too fast, too dark, blurred, nothing to hold on to) and the tracking's state;
 //   - the camera's video, recorded for Spirula (nothing else goes to post-processing).
 //
 // With AlvaAR the map has the right proportions but no metres (one camera cannot tell sizes), and "up"
 // comes from the phone's accelerometer, turned into the SLAM's world by the camera's pose. 8th Wall gives
 // both itself.
+
+import { createDepth } from './depth.js';
+import { createDense } from './dense.js';
 
 const params = new URLSearchParams(location.search);
 const ENGINE = params.get('engine') === '8w' ? '8w' : 'alva';
@@ -40,6 +44,13 @@ trackerModule.then((m) => {
   $('engine').textContent = tracker.name;
   $('credit8w').hidden = ENGINE !== '8w';
 });
+
+// the dense cloud: the depth model starts loading (about 50 MB, then cached) as the page opens
+const DENSE = params.get('dense') !== '0';
+let depthLoad = 0, depthState = DENSE ? 'loading' : 'off';
+const depth = DENSE ? createDepth({ long: Number(params.get('dlong')) || 364, onProgress: (f) => { depthLoad = f; } }) : null;
+const dense = depth ? createDense(depth, { intervalMs: Number(params.get('dms')) || 450 }) : null;
+depth?.ready.then(() => { depthState = 'ready'; }).catch((e) => { depthState = 'error'; console.error('depth model', e); });
 
 let stream, camVideo;
 let vw = 0, vh = 0;
@@ -158,9 +169,13 @@ function onFrame({ pose, points, up, project: proj }) {
   else if (state.tracking) { state.tracking = false; state.losses++; }
   if (recording) { recStats.frames++; if (pose) recStats.tracked++; }
   readMap(points);
+  if (dense && depthState === 'ready' && pose && state.tracking && tracker.snapshot) {
+    const inView = state.live.map((id) => { const p = state.points.get(id); return [p.x, p.y, p.z]; });
+    dense.offer(tracker.snapshot(), pose, inView, basis());
+  }
 
   drawView();
-  if (state.frames % 2 === 0) drawMap();
+  if (state.frames % 3 === 0) drawMap();
   updateStatus();
   updateWarning();
   updateStats();
@@ -234,6 +249,7 @@ function restart(bySlam) {
   Object.assign(state, { everTracked: false, tracking: false, R: null, C: null, path: [], ref: null, upSum: [0, 0, 0], coverage: 0 });
   state.points.clear();
   state.live.length = 0;
+  dense?.clear();
 }
 
 // Brightness and sharpness (variance of a Laplacian) of a small copy of the picture.
@@ -300,12 +316,14 @@ function drawView() {
 }
 
 // ---------- the minimap: the model as it grows ----------
-// 3D (default): the map points as a cloud seen from above at an angle, turning with the phone so that
-// "ahead" is up the map; drag to turn it, tap for the plan view. 2D: the plan, the points binned into a
-// coarse grid (walls and furniture show as lines of cells). Both: colours by how well filmed, the path,
-// the phone and where it looks.
+// The dense cloud (dense.js; before it has anything, the SLAM's own points) seen from above at an angle,
+// turning with the phone so that "ahead" is up the map. Drag to turn it; tap to switch between the cloud
+// in the camera's colours, the cloud coloured by how well it is filmed (yellow = from one direction, blue
+// = from several), and the plan from above (a coarse grid of the walls and furniture, coloured the same
+// way). The path and the phone with where it looks are on all of them.
 const MAP = 168;
-const view = { mode: params.get('map') === '2d' ? '2d' : '3d', yaw: 0, drag: 0, dragging: false };
+const MODES = ['3d', '3dc', '2d'];
+const view = { mode: MODES.includes(params.get('map')) ? params.get('map') : '3d', yaw: 0, drag: 0, dragging: false };
 (() => {
   let x0 = 0, d0 = 0, moved = false;
   map.addEventListener('pointerdown', (e) => { map.setPointerCapture(e.pointerId); x0 = e.clientX; d0 = view.drag; moved = false; view.dragging = true; });
@@ -316,13 +334,32 @@ const view = { mode: params.get('map') === '2d' ? '2d' : '3d', yaw: 0, drag: 0, 
   });
   map.addEventListener('pointerup', () => {
     view.dragging = false;
-    if (!moved) view.mode = view.mode === '3d' ? '2d' : '3d';
+    if (!moved) view.mode = MODES[(MODES.indexOf(view.mode) + 1) % MODES.length];
     drawMap();
   });
 })();
 
+// items: [a (right), b (forward), h (up), bins, live, r, g, b] in the map's axes
+function mapItems(B) {
+  const local = (x, y, z) => [x * B.right[0] + y * B.right[1] + z * B.right[2], x * B.f[0] + y * B.f[1] + z * B.f[2], x * B.up[0] + y * B.up[1] + z * B.up[2]];
+  const items = [];
+  if (dense && dense.voxels.size > 200) {
+    for (const v of dense.voxels.values()) {
+      if (v.n < 2) continue; // seen once: likely noise
+      const q = local(v.x, v.y, v.z);
+      items.push([q[0], q[1], q[2], v.bins, false, v.r, v.g, v.b]);
+    }
+  }
+  if (items.length < 200) {
+    items.length = 0;
+    const live = new Set(state.live);
+    for (const [id, p] of state.points) { const q = local(p.x, p.y, p.z); items.push([q[0], q[1], q[2], p.bins, live.has(id), -1, 0, 0]); }
+  }
+  return { items, local };
+}
+
 function drawMap() {
-  const S = MAP, pad = 14;
+  const S = MAP;
   mctx.clearRect(0, 0, S, S);
   const B = basis();
   if (!B || state.points.size < 8) {
@@ -332,33 +369,30 @@ function drawMap() {
     mctx.fillText(state.everTracked ? 'Mapuji…' : 'Hledám polohu…', S / 2, S / 2 + 4);
     return;
   }
-  // into the map's axes: a = right, b = forward (the first view, levelled), h = up
-  const local = (x, y, z) => [x * B.right[0] + y * B.right[1] + z * B.right[2], x * B.f[0] + y * B.f[1] + z * B.f[2], x * B.up[0] + y * B.up[1] + z * B.up[2]];
-  const live = new Set(state.live);
-  const pts = [];
-  for (const [id, p] of state.points) { const q = local(p.x, p.y, p.z); q.push(p.bins, live.has(id)); pts.push(q); }
+  const { items, local } = mapItems(B);
   const path = state.path.map((c) => local(c[0], c[1], c[2]));
 
-  // the room's extent, robust to strays, and the path
-  const sorted = (k) => pts.map((q) => q[k]).sort((u, v) => u - v);
+  // the room's extent, robust to strays (from a sample), and the path
+  const every = Math.max(1, Math.floor(items.length / 4000));
+  const sample = (k) => { const a = []; for (let i = 0; i < items.length; i += every) a.push(items[i][k]); return a.sort((u, v) => u - v); };
   const pct = (arr, f) => arr[Math.min(arr.length - 1, Math.floor(arr.length * f))];
-  const as = sorted(0), bs = sorted(1), hs = sorted(2);
-  let minA = pct(as, 0.03), maxA = pct(as, 0.97), minB = pct(bs, 0.03), maxB = pct(bs, 0.97);
+  const as = sample(0), bs = sample(1), hs = sample(2);
+  let minA = pct(as, 0.02), maxA = pct(as, 0.98), minB = pct(bs, 0.02), maxB = pct(bs, 0.98);
   for (const q of path) { minA = Math.min(minA, q[0]); maxA = Math.max(maxA, q[0]); minB = Math.min(minB, q[1]); maxB = Math.max(maxB, q[1]); }
-  const hLo = pct(hs, 0.03), hHi = pct(hs, 0.97);
+  const hLo = pct(hs, 0.02), hHi = pct(hs, 0.98);
   const extent = Math.max(maxA - minA, maxB - minB, (hHi - hLo) * 0.8, 1e-3);
   const ca = (minA + maxA) / 2, cb = (minB + maxB) / 2, ch = (hLo + hHi) / 2;
 
-  coverage(pts, extent, ca, cb, pct(hs, 0.2), pct(hs, 0.8));
-  if (view.mode === '2d') drawPlan(pts, path, extent, ca, cb, B, pct(hs, 0.2), pct(hs, 0.8));
-  else drawModel(pts, path, extent, ca, cb, ch, hLo, B);
+  coverage(items, extent, ca, cb, pct(hs, 0.15), pct(hs, 0.85));
+  if (view.mode === '2d') drawPlan(items, path, extent, ca, cb, B);
+  else drawModel(items, path, extent, ca, cb, ch, hLo, B, view.mode === '3dc');
 }
 
 // share of the plan's occupied cells (walls and furniture, without floor and ceiling) that are well filmed
-function coverage(pts, extent, ca, cb, hLo, hHi) {
+function coverage(items, extent, ca, cb, hLo, hHi) {
   const cell = extent / 44;
   const cells = new Map();
-  for (const q of pts) {
+  for (const q of items) {
     if (q[2] < hLo || q[2] > hHi) continue;
     const key = Math.floor((q[0] - ca) / cell) + ',' + Math.floor((q[1] - cb) / cell);
     const c = cells.get(key);
@@ -371,7 +405,7 @@ function coverage(pts, extent, ca, cb, hLo, hHi) {
   state.cell = cell;
 }
 
-function drawPlan(pts, path, extent, ca, cb, B) {
+function drawPlan(items, path, extent, ca, cb, B) {
   const S = MAP, scale = (S - 28) / extent;
   const toMap = (q) => [S / 2 + (q[0] - ca) * scale, S / 2 - (q[1] - cb) * scale];
   const px = state.cell * scale;
@@ -384,16 +418,21 @@ function drawPlan(pts, path, extent, ca, cb, B) {
   drawPathAndPhone(path, toMap, B, (f) => Math.atan2(-dot(f, B.f), dot(f, B.right)));
 }
 
-// The cloud from above at an angle. The view turns with the phone's heading (smoothed), plus what the
-// user dragged; it looks at the room's middle from behind the phone and above.
-function drawModel(pts, path, extent, ca, cb, ch, hLo, B) {
+// The cloud from above at an angle, drawn point by point into pixels with a depth buffer (tens of
+// thousands of points). The view turns with the phone's heading (smoothed), plus what the user dragged;
+// it looks at the room's middle from behind the phone and above.
+const off = document.createElement('canvas');
+const octx = off.getContext('2d');
+let img = null, zbuf = null;
+const COVER_RGB = { 1: [255, 224, 102], 2: [120, 170, 255], 3: [36, 107, 253] };
+
+function drawModel(items, path, extent, ca, cb, ch, hLo, B, byCoverage) {
   const S = MAP;
   if (state.R) {
     const f = mulR(state.R, [0, 0, 1]);
     const fa = dot(f, B.right), fb = dot(f, B.f);
     if (Math.hypot(fa, fb) > 0.3) {
-      const target = Math.atan2(fa, fb);
-      let d = target - view.yaw;
+      let d = Math.atan2(fa, fb) - view.yaw;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       view.yaw += d * 0.06;
     }
@@ -403,7 +442,6 @@ function drawModel(pts, path, extent, ca, cb, ch, hLo, B) {
   const pitch = 0.85, sp = Math.sin(pitch), cp = Math.cos(pitch);
   const D = extent * 1.7;
   const fpx = (0.72 * S * D) / extent;
-  // relative to the middle: side (right of the heading), ahead, up -> screen, and distance from the eye
   const toScreen = (q) => {
     const A = q[0] - ca, Bq = q[1] - cb, H = q[2] - ch;
     const side = A * cy - Bq * sy, ahead = A * sy + Bq * cy;
@@ -426,16 +464,39 @@ function drawModel(pts, path, extent, ca, cb, ch, hLo, B) {
     }
   }
 
-  // the points, far ones first; the ones in view now brighter
-  const step = Math.max(1, Math.floor(pts.length / 9000));
-  const scr = [];
-  for (let i = 0; i < pts.length; i += step) { const s = toScreen(pts[i]); if (s) scr.push([s[0], s[1], s[2], pts[i][3], pts[i][4]]); }
-  scr.sort((u, v) => v[2] - u[2]);
-  for (const [x, y, z, bins, isLive] of scr) {
-    const r = Math.max(0.9, Math.min(2.6, (1.7 * D) / z));
-    mctx.fillStyle = isLive ? 'rgb(255 255 255 / .95)' : `rgb(${colourOf(bins)} / .85)`;
-    mctx.fillRect(x - r / 2, y - r / 2, r, r);
+  // the points, into pixels
+  const P = map.width, dpr = P / S;
+  if (off.width !== P) { off.width = off.height = P; img = octx.createImageData(P, P); zbuf = new Float32Array(P * P); }
+  const px = img.data;
+  px.fill(0);
+  zbuf.fill(Infinity);
+  const zNear = D - extent, zFar = D + extent;
+  const sparse = items.length && items[0][5] < 0;
+  const base = sparse ? 2.2 : 1.4;
+  for (const q of items) {
+    const s = toScreen(q);
+    if (!s) continue;
+    const r = Math.max(1, Math.min(4, Math.round((dpr * base * D) / s[2])));
+    const x0 = Math.round(s[0] * dpr - r / 2), y0 = Math.round(s[1] * dpr - r / 2);
+    if (x0 < 0 || y0 < 0 || x0 + r > P || y0 + r > P) continue;
+    let R, G, Bc;
+    if (q[4]) { R = G = Bc = 255; }
+    else if (byCoverage || q[5] < 0) { [R, G, Bc] = COVER_RGB[Math.min(3, Math.max(1, popcount(q[3])))]; }
+    else { R = q[5]; G = q[6]; Bc = q[7]; }
+    const shade = 1 - 0.45 * Math.min(1, Math.max(0, (s[2] - zNear) / (zFar - zNear)));
+    R *= shade; G *= shade; Bc *= shade;
+    for (let y = y0; y < y0 + r; y++) {
+      for (let x = x0; x < x0 + r; x++) {
+        const i = y * P + x;
+        if (s[2] >= zbuf[i]) continue;
+        zbuf[i] = s[2];
+        const o = i * 4;
+        px[o] = R; px[o + 1] = G; px[o + 2] = Bc; px[o + 3] = 255;
+      }
+    }
   }
+  octx.putImageData(img, 0, 0);
+  mctx.drawImage(off, 0, 0, S, S);
   drawPathAndPhone(path, toScreen, B, null, toScreen);
 }
 
@@ -517,6 +578,17 @@ function updateWarning() {
   warnEl.classList.toggle('on', !!warnText);
 }
 
+function depthLine(short) {
+  if (!dense) return short ? '' : 'husté mračno vypnuté';
+  if (depthState === 'loading') return `hloubka ${Math.round(depthLoad * 100)} %`;
+  if (depthState === 'error') return 'hloubka: chyba';
+  if (!tracker?.snapshot) return short ? '' : `husté mračno jen s AlvaAR`;
+  const k = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(n));
+  return short
+    ? `${k(dense.voxels.size)} vox`
+    : `hloubka ${depth.backend} ${depth.ms.toFixed(0)} ms · ${dense.rate.toFixed(1)}/s · voxely ${k(dense.voxels.size)} · fit ${dense.fit.n}` + (dense.error ? ' · ' + dense.error.slice(0, 40) : '');
+}
+
 let statsMin = true;
 statsEl.classList.add('min');
 statsEl.addEventListener('click', () => { statsMin = !statsMin; statsEl.classList.toggle('min', statsMin); });
@@ -527,13 +599,13 @@ function updateStats() {
   statsAt = now;
   const pct = state.frames ? Math.round((state.trackedFrames / state.frames) * 100) : 0;
   statsEl.textContent = statsMin
-    ? `${Math.round(state.fps)} fps · ${state.points.size} b.`
+    ? `${Math.round(state.fps)} fps · ${state.points.size} b. · ${depthLine(true)}`
     :       `${tracker.name} · video ${vw}×${vh}\n` +
       `${state.fps.toFixed(0)} fps\n` +
       `sledování ${pct} % · ztráty ${state.losses} · restarty ${state.restarts}\n` +
       `body mapy ${state.points.size} · v záběru ${state.live.length}\n` +
       `ostrost ${state.sharp.toFixed(0)} · jas ${state.luma.toFixed(0)} · ` +
-      (motionOk ? `otáčení ${state.rot.toFixed(0)}°/s` : 'bez senzorů');
+      (motionOk ? `otáčení ${state.rot.toFixed(0)}°/s` : 'bez senzorů') + '\n' + depthLine(false);
 }
 
 // ---------- start again ----------

@@ -8,7 +8,9 @@
 //   frame = { pose: { R (camera-to-world, row-major, OpenCV axes: x right, y down, z forward), C } | null,
 //             points: Float32Array of [id, x, y, z, inView] * n, up: [x, y, z] | null,
 //             project(x, y, z) -> [screenX, screenY, depth] | null }
-//   reset(), name, restartsOnLoss (the map is replaced when tracking is lost for good)
+//   reset(), name, restartsOnLoss (the map is replaced when tracking is lost for good),
+//   snapshot() -> { canvas, width, height, K: { fx, fy, cx, cy } } the current picture, for the dense cloud
+//   (optional: 8th Wall has none, so no dense cloud there)
 
 const params = new URLSearchParams(location.search);
 const WANT_4K = params.get('res') === '4k';
@@ -83,5 +85,8 @@ export function createTracker() {
     };
   }
 
-  return { name: 'AlvaAR', restartsOnLoss: true, start, reset: () => alva?.reset() };
+  // the picture the SLAM just used, in its pixels, for the depth model (valid until the next frame)
+  const snapshot = () => ({ canvas: proc, width: pw, height: ph, K: alva.intrinsics });
+
+  return { name: 'AlvaAR', restartsOnLoss: true, start, snapshot, reset: () => alva?.reset() };
 }
