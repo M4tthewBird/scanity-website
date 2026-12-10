@@ -65,6 +65,24 @@ button, a.primary { font: inherit; cursor: pointer; }
   font-variant-numeric: tabular-nums;
   color: rgb(255 255 255 / .85);
 }
+.mapbig {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / .12);
+  color: rgb(255 255 255 / .85);
+  display: grid;
+  place-items: center;
+}
+.bigmap .mapbig { background: rgb(255 255 255 / .2); }
+.bigmap .mapbox { top: calc(var(--safe-t) + 56px); }
+.bigmap .status { max-width: calc(100% - 24px); }
+.bigmap .stats { display: none; }
 #minimap {
   display: block;
   width: 168px;
@@ -135,6 +153,39 @@ button, a.primary { font: inherit; cursor: pointer; }
   pointer-events: none;
 }
 .warn.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* the first step: finding the floor */
+.guide {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--safe-b) + 186px);
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: rgb(16 17 18 / .72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+.guide[hidden] { display: none; }
+.guide p { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.guide .link {
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / .6);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.guide .link[hidden] { display: none; }
+.guidebar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .1); }
+.guidebar span { display: block; height: 100%; background: var(--blue); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
+.guide.ok { background: rgb(36 107 253 / .85); }
+.guide.ok p { color: var(--white); }
 
 .bar {
   position: absolute;

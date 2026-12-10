@@ -46,6 +46,9 @@ export function createDepth({ long = 364, onProgress } = {}) {
     ort = await import(ORT);
     ort.env.wasm.numThreads = 1; // GitHub Pages cannot send the headers threads need
     const gpu = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
+    // on the CPU, run it in a worker: there one picture takes a second or more, and on the page's own
+    // thread it would stop the tracking meanwhile
+    if (!gpu) ort.env.wasm.proxy = true;
     const file = gpu ? 'model_fp16.onnx' : 'model_int8.onnx';
     const bytes = await fetchModel(file, onProgress);
     session = await ort.InferenceSession.create(bytes, { executionProviders: gpu ? ['webgpu'] : ['wasm'], graphOptimizationLevel: 'all' });

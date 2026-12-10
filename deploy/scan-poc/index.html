@@ -11,8 +11,8 @@
 </head>
 <body>
   <!-- Proof of concept of self-service scanning: the phone's camera, a live sparse 3D map of the room from
-       visual SLAM (AlvaAR), shown in the camera view and as a minimap from above, live warnings, and a
-       recorded video for Spirula. Not linked from the site; served by GitHub Pages only (kept out of the
+       visual SLAM (AlvaAR) made dense by a depth network, the floor found first, shown in the camera view
+       and as a 3D minimap, live warnings, and a recorded video for Spirula. Not linked from the site; served by GitHub Pages only (kept out of the
        Netlify upload). -->
   <video id="cam" playsinline muted autoplay hidden></video>
   <canvas id="xrcanvas" hidden></canvas>
@@ -22,9 +22,15 @@
     <div class="mapbox">
       <canvas id="minimap" width="168" height="168" aria-label="Minimapa: model místnosti. Tažením otočíte, klepnutím přepnete na plán."></canvas>
       <span class="cover" id="cover" title="Dobře nasnímaná místa"></span>
+      <button class="mapbig" id="mapbig" type="button" aria-label="Zvětšit mapu"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="status" id="status">Spouštím…</div>
     <button class="stats" id="stats" type="button" aria-label="Technické údaje"></button>
+    <div class="guide" id="guide" hidden>
+      <p id="guideText"></p>
+      <button class="link" id="skipFloor" type="button">Přeskočit</button>
+      <span class="guidebar"><span id="guideBar"></span></span>
+    </div>
     <p class="warn" id="warn" role="status" aria-live="polite"></p>
     <div class="bar">
       <button class="ghost" id="reset" type="button">Znovu</button>
@@ -37,7 +43,8 @@
     <img src="../assets/favicon.svg" alt="" width="44" height="44">
     <h1>Test skenování</h1>
     <p>Telefon z obrazu kamery průběžně mapuje prostor. Body na stěnách a nábytku se v obraze barví: <b class="y">žlutě</b> to, co je natočené z jedné strany, <b class="b">modře</b> to, co je natočené z více stran.</p>
-    <p>Minimapa vlevo nahoře ukazuje, jak vzniká model místnosti, a kudy jste šli. Tažením ji otočíte, klepnutím přepnete na plán shora. Cílem je mít ji celou modrou.</p>
+    <p>Nejdřív namiřte telefon na podlahu u svých nohou. Jakmile se na ní objeví modrá mřížka, podlaha je nalezená a model dál staví jen stěny a předměty.</p>
+    <p>Minimapa vlevo nahoře ukazuje, jak model místnosti vzniká, a kudy jste šli. Tažením ji otočíte a nakloníte, klepnutím přepnete pohled, tlačítkem v rohu ji zvětšíte. Cílem je mít ji celou modrou.</p>
     <p class="small">Prohlížeč se zeptá na kameru a na pohybové senzory. Obojí potřebujeme.</p>
     <p class="small credit">Hloubka: Depth Anything V2 Small (Apache-2.0) v ONNX Runtime Web. Mapování prostoru: <span id="engine">…</span><span id="credit8w" hidden>. 8th Wall Engine © 2026 Niantic Spatial, Inc., poskytnuto bez záruky podle <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>; Scanity není s Niantic Spatial nijak spojena</span>.</p>
     <button class="primary" id="start" type="button">Začít</button>
