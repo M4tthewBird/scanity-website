@@ -3,10 +3,10 @@
 // The camera's picture goes to a visual SLAM (AlvaAR by default, rebuilt for Scanity so it also hands out
 // its 3D map points; the 8th Wall Engine with ?engine=8w). The SLAM says where the phone is and builds a
 // sparse 3D map of the room as it goes: photogrammetry, live, in low resolution. From that:
-//   - in the camera view, the points of the room the SLAM holds, coloured by how well they are filmed
-//     (yellow from one direction, blue from several), so the user sees what is captured;
-//   - a minimap from above (top left): walls and furniture as a low-resolution grid of the map points, the
-//     path, and where the phone looks;
+//   - in the camera view, the room's points, coloured by how well they are filmed (yellow from one
+//     direction, blue from several), so the user sees what is captured;
+//   - a minimap (top left): the model as it grows, a 3D cloud of the points seen at an angle from above
+//     (or a plan, tap to switch), with the path and where the phone looks;
 //   - live warnings (too fast, too dark, blurred, nothing to hold on to) and the tracking's state;
 //   - the camera's video, recorded for Spirula (nothing else goes to post-processing).
 //
@@ -19,7 +19,6 @@ const ENGINE = params.get('engine') === '8w' ? '8w' : 'alva';
 const BLUR_DROP = Number(params.get('blur')) || 0.45;   // blurred: sharpness below this share of the recent best
 const BINS = 12;                                        // directions a point can be filmed from, around "up"
 const WELL = 3;                                         // from this many directions a point counts as well filmed
-const GRID = 44;                                        // minimap cells across the room
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam');
@@ -263,8 +262,8 @@ function sizeCanvases() {
   dots.height = innerHeight * dpr;
   dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const mdpr = Math.min(dpr, 3);
-  map.width = 150 * mdpr;
-  map.height = 150 * mdpr;
+  map.width = MAP * mdpr;
+  map.height = MAP * mdpr;
   mctx.setTransform(mdpr, 0, 0, mdpr, 0, 0);
 }
 
@@ -273,35 +272,57 @@ const colourOf = (bins) => {
   return n >= WELL ? '36 107 253' : n === 2 ? '120 170 255' : '255 224 102';
 };
 
-// The points the SLAM sees now, projected into the camera picture (shown cropped to cover the screen),
-// as soft dots: yellow = filmed from one direction so far, blue = from several. Nearer points are bigger.
+// The room's points projected into the camera picture, as soft dots: yellow = filmed from one direction
+// so far, blue = from several. The points the SLAM holds right now are full; points mapped earlier that
+// are in view again (and not far behind what is seen now) fainter. Nearer points are bigger.
 function drawView() {
   dctx.clearRect(0, 0, innerWidth, innerHeight);
-  if (!state.tracking || !state.live.length || !project) return;
+  if (!state.tracking || !project) return;
 
-  // depth of each point, for the dot size relative to the median
-  const proj = [];
-  for (const id of state.live) {
-    const p = state.points.get(id);
+  const live = new Set(state.live);
+  const now = [], before = [];
+  for (const [id, p] of state.points) {
     const q = project(p.x, p.y, p.z);
-    if (q) proj.push([q[0], q[1], q[2], p.bins]);
+    if (!q || q[0] < -20 || q[1] < -20 || q[0] > innerWidth + 20 || q[1] > innerHeight + 20) continue;
+    (live.has(id) ? now : before).push([q[0], q[1], q[2], p.bins]);
   }
-  if (!proj.length) return;
-  const depths = proj.map((q) => q[2]).sort((a, b) => a - b);
-  const mid = depths[depths.length >> 1];
-  for (const [x, y, z, bins] of proj) {
-    const r = Math.max(3, Math.min(14, 7 * mid / z));
-    dctx.fillStyle = `rgb(${colourOf(bins)} / .55)`;
+  if (!now.length) return;
+  const depths = now.map((q) => q[2]).sort((a, b) => a - b);
+  const mid = depths[depths.length >> 1], far = depths[Math.floor(depths.length * 0.9)] * 1.15;
+  const dotAt = ([x, y, z, bins], alpha, size, max) => {
+    dctx.fillStyle = `rgb(${colourOf(bins)} / ${alpha})`;
     dctx.beginPath();
-    dctx.arc(x, y, r, 0, 2 * Math.PI);
+    dctx.arc(x, y, Math.max(2, Math.min(max, size * mid / z)), 0, 2 * Math.PI);
     dctx.fill();
-  }
+  };
+  for (const q of before) if (q[2] <= far) dotAt(q, 0.3, 3, 7);
+  for (const q of now) dotAt(q, 0.6, 6, 12);
 }
 
-// From above: the map points binned into a coarse grid (walls and furniture show as lines of cells),
-// each cell coloured by how well its points are filmed; the path; the phone and where it looks.
+// ---------- the minimap: the model as it grows ----------
+// 3D (default): the map points as a cloud seen from above at an angle, turning with the phone so that
+// "ahead" is up the map; drag to turn it, tap for the plan view. 2D: the plan, the points binned into a
+// coarse grid (walls and furniture show as lines of cells). Both: colours by how well filmed, the path,
+// the phone and where it looks.
+const MAP = 168;
+const view = { mode: params.get('map') === '2d' ? '2d' : '3d', yaw: 0, drag: 0, dragging: false };
+(() => {
+  let x0 = 0, d0 = 0, moved = false;
+  map.addEventListener('pointerdown', (e) => { map.setPointerCapture(e.pointerId); x0 = e.clientX; d0 = view.drag; moved = false; view.dragging = true; });
+  map.addEventListener('pointermove', (e) => {
+    if (!view.dragging) return;
+    if (Math.abs(e.clientX - x0) > 4) moved = true;
+    view.drag = d0 + (e.clientX - x0) * 0.025;
+  });
+  map.addEventListener('pointerup', () => {
+    view.dragging = false;
+    if (!moved) view.mode = view.mode === '3d' ? '2d' : '3d';
+    drawMap();
+  });
+})();
+
 function drawMap() {
-  const S = 150, pad = 12;
+  const S = MAP, pad = 14;
   mctx.clearRect(0, 0, S, S);
   const B = basis();
   if (!B || state.points.size < 8) {
@@ -311,82 +332,157 @@ function drawMap() {
     mctx.fillText(state.everTracked ? 'Mapuji…' : 'Hledám polohu…', S / 2, S / 2 + 4);
     return;
   }
-  const to2d = (x, y, z) => [x * B.right[0] + y * B.right[1] + z * B.right[2], -(x * B.f[0] + y * B.f[1] + z * B.f[2]), x * B.up[0] + y * B.up[1] + z * B.up[2]];
+  // into the map's axes: a = right, b = forward (the first view, levelled), h = up
+  const local = (x, y, z) => [x * B.right[0] + y * B.right[1] + z * B.right[2], x * B.f[0] + y * B.f[1] + z * B.f[2], x * B.up[0] + y * B.up[1] + z * B.up[2]];
+  const live = new Set(state.live);
+  const pts = [];
+  for (const [id, p] of state.points) { const q = local(p.x, p.y, p.z); q.push(p.bins, live.has(id)); pts.push(q); }
+  const path = state.path.map((c) => local(c[0], c[1], c[2]));
 
-  // points from above, and their height; leave out the floor and the ceiling (the lowest and highest
-  // fifth of the heights) so what stays are the walls and the furniture
-  const flat = [];
-  const hs = [];
-  for (const p of state.points.values()) { const q = to2d(p.x, p.y, p.z); q.push(p.bins); flat.push(q); hs.push(q[2]); }
-  hs.sort((a, b) => a - b);
-  const hLo = hs[Math.floor(hs.length * 0.2)], hHi = hs[Math.floor(hs.length * 0.8)];
-
-  // the room's extent from the points (robust to strays) and the path
-  const xs = flat.map((q) => q[0]).sort((a, b) => a - b), ys = flat.map((q) => q[1]).sort((a, b) => a - b);
+  // the room's extent, robust to strays, and the path
+  const sorted = (k) => pts.map((q) => q[k]).sort((u, v) => u - v);
   const pct = (arr, f) => arr[Math.min(arr.length - 1, Math.floor(arr.length * f))];
-  let minX = pct(xs, 0.03), maxX = pct(xs, 0.97), minY = pct(ys, 0.03), maxY = pct(ys, 0.97);
-  const pathFlat = state.path.map((c) => to2d(c[0], c[1], c[2]));
-  for (const q of pathFlat) { minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); }
-  const extent = Math.max(maxX - minX, maxY - minY, 1e-3);
-  const scale = (S - 2 * pad) / extent;
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  const toMap = (q) => [S / 2 + (q[0] - cx) * scale, S / 2 + (q[1] - cy) * scale];
+  const as = sorted(0), bs = sorted(1), hs = sorted(2);
+  let minA = pct(as, 0.03), maxA = pct(as, 0.97), minB = pct(bs, 0.03), maxB = pct(bs, 0.97);
+  for (const q of path) { minA = Math.min(minA, q[0]); maxA = Math.max(maxA, q[0]); minB = Math.min(minB, q[1]); maxB = Math.max(maxB, q[1]); }
+  const hLo = pct(hs, 0.03), hHi = pct(hs, 0.97);
+  const extent = Math.max(maxA - minA, maxB - minB, (hHi - hLo) * 0.8, 1e-3);
+  const ca = (minA + maxA) / 2, cb = (minB + maxB) / 2, ch = (hLo + hHi) / 2;
 
-  // the grid
-  const cell = extent / GRID;
+  coverage(pts, extent, ca, cb, pct(hs, 0.2), pct(hs, 0.8));
+  if (view.mode === '2d') drawPlan(pts, path, extent, ca, cb, B, pct(hs, 0.2), pct(hs, 0.8));
+  else drawModel(pts, path, extent, ca, cb, ch, hLo, B);
+}
+
+// share of the plan's occupied cells (walls and furniture, without floor and ceiling) that are well filmed
+function coverage(pts, extent, ca, cb, hLo, hHi) {
+  const cell = extent / 44;
   const cells = new Map();
-  for (const q of flat) {
+  for (const q of pts) {
     if (q[2] < hLo || q[2] > hHi) continue;
-    const key = Math.floor((q[0] - cx) / cell) + ',' + Math.floor((q[1] - cy) / cell);
+    const key = Math.floor((q[0] - ca) / cell) + ',' + Math.floor((q[1] - cb) / cell);
     const c = cells.get(key);
     if (c) { c.n++; c.bins |= q[3]; } else cells.set(key, { n: 1, bins: q[3] });
   }
-  const px = cell * scale;
   let occupied = 0, well = 0;
-  for (const [key, c] of cells) {
+  for (const c of cells.values()) if (c.n >= 2) { occupied++; if (popcount(c.bins) >= WELL) well++; }
+  state.coverage = occupied ? well / occupied : 0;
+  state.cells = cells;
+  state.cell = cell;
+}
+
+function drawPlan(pts, path, extent, ca, cb, B) {
+  const S = MAP, scale = (S - 28) / extent;
+  const toMap = (q) => [S / 2 + (q[0] - ca) * scale, S / 2 - (q[1] - cb) * scale];
+  const px = state.cell * scale;
+  for (const [key, c] of state.cells) {
     if (c.n < 2) continue;
-    occupied++;
-    if (popcount(c.bins) >= WELL) well++;
     const [i, j] = key.split(',').map(Number);
     mctx.fillStyle = `rgb(${c.bins ? colourOf(c.bins) : '255 255 255'} / ${c.bins ? 0.95 : 0.35})`;
-    mctx.fillRect(S / 2 + i * px, S / 2 + j * px, Math.max(px, 1.5), Math.max(px, 1.5));
+    mctx.fillRect(S / 2 + i * px, S / 2 - (j + 1) * px, Math.max(px, 1.5), Math.max(px, 1.5));
   }
-  state.coverage = occupied ? well / occupied : 0;
+  drawPathAndPhone(path, toMap, B, (f) => Math.atan2(-dot(f, B.f), dot(f, B.right)));
+}
 
-  // the path
-  if (pathFlat.length > 1) {
-    mctx.strokeStyle = 'rgb(255 255 255 / .55)';
-    mctx.lineWidth = 1.5;
+// The cloud from above at an angle. The view turns with the phone's heading (smoothed), plus what the
+// user dragged; it looks at the room's middle from behind the phone and above.
+function drawModel(pts, path, extent, ca, cb, ch, hLo, B) {
+  const S = MAP;
+  if (state.R) {
+    const f = mulR(state.R, [0, 0, 1]);
+    const fa = dot(f, B.right), fb = dot(f, B.f);
+    if (Math.hypot(fa, fb) > 0.3) {
+      const target = Math.atan2(fa, fb);
+      let d = target - view.yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      view.yaw += d * 0.06;
+    }
+  }
+  const yaw = view.yaw + view.drag;
+  const sy = Math.sin(yaw), cy = Math.cos(yaw);
+  const pitch = 0.85, sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const D = extent * 1.7;
+  const fpx = (0.72 * S * D) / extent;
+  // relative to the middle: side (right of the heading), ahead, up -> screen, and distance from the eye
+  const toScreen = (q) => {
+    const A = q[0] - ca, Bq = q[1] - cb, H = q[2] - ch;
+    const side = A * cy - Bq * sy, ahead = A * sy + Bq * cy;
+    const zc = ahead * cp - H * sp + D;
+    const yc = H * cp + ahead * sp;
+    if (zc <= 1e-6) return null;
+    return [S / 2 + (fpx * side) / zc, S / 2 + 8 - (fpx * yc) / zc, zc];
+  };
+
+  // the floor, as a faint grid under the room
+  const half = extent * 0.55;
+  mctx.strokeStyle = 'rgb(255 255 255 / .1)';
+  mctx.lineWidth = 1;
+  for (let i = -4; i <= 4; i++) {
+    const t = (i / 4) * half;
+    for (const [p0, p1] of [[[ca + t, cb - half, hLo], [ca + t, cb + half, hLo]], [[ca - half, cb + t, hLo], [ca + half, cb + t, hLo]]]) {
+      const s0 = toScreen(p0), s1 = toScreen(p1);
+      if (!s0 || !s1) continue;
+      mctx.beginPath(); mctx.moveTo(s0[0], s0[1]); mctx.lineTo(s1[0], s1[1]); mctx.stroke();
+    }
+  }
+
+  // the points, far ones first; the ones in view now brighter
+  const step = Math.max(1, Math.floor(pts.length / 9000));
+  const scr = [];
+  for (let i = 0; i < pts.length; i += step) { const s = toScreen(pts[i]); if (s) scr.push([s[0], s[1], s[2], pts[i][3], pts[i][4]]); }
+  scr.sort((u, v) => v[2] - u[2]);
+  for (const [x, y, z, bins, isLive] of scr) {
+    const r = Math.max(0.9, Math.min(2.6, (1.7 * D) / z));
+    mctx.fillStyle = isLive ? 'rgb(255 255 255 / .95)' : `rgb(${colourOf(bins)} / .85)`;
+    mctx.fillRect(x - r / 2, y - r / 2, r, r);
+  }
+  drawPathAndPhone(path, toScreen, B, null, toScreen);
+}
+
+function drawPathAndPhone(path, toMap, B, headingAngle, to3d) {
+  if (path.length > 1) {
+    mctx.strokeStyle = 'rgb(255 255 255 / .5)';
+    mctx.lineWidth = 1.2;
     mctx.lineJoin = mctx.lineCap = 'round';
     mctx.beginPath();
-    pathFlat.forEach((q, i) => { const [x, y] = toMap(q); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
+    let started = false;
+    for (const q of path) { const s = toMap(q); if (!s) continue; started ? mctx.lineTo(s[0], s[1]) : mctx.moveTo(s[0], s[1]); started = true; }
     mctx.stroke();
   }
-
-  // the phone and where it looks
-  if (state.C) {
-    const [x, y] = toMap(to2d(...state.C));
-    if (state.R) {
-      const f = mulR(state.R, [0, 0, 1]);
-      const fx = dot(f, B.right), fy = -dot(f, B.f);
-      if (Math.hypot(fx, fy) > 0.2) {
-        const a = Math.atan2(fy, fx);
-        const grad = mctx.createRadialGradient(x, y, 0, x, y, 26);
-        grad.addColorStop(0, 'rgb(255 255 255 / .5)');
-        grad.addColorStop(1, 'rgb(255 255 255 / 0)');
-        mctx.fillStyle = grad;
-        mctx.beginPath();
-        mctx.moveTo(x, y);
-        mctx.arc(x, y, 26, a - 0.55, a + 0.55);
-        mctx.closePath();
-        mctx.fill();
-      }
+  if (!state.C) return;
+  const local = (v) => [dot(v, B.right), dot(v, B.f), dot(v, B.up)];
+  const c = local(state.C);
+  const s = toMap(c);
+  if (!s) return;
+  if (state.R) {
+    const f = mulR(state.R, [0, 0, 1]);
+    // where it looks: a short cone from the phone
+    const scale = Math.max(1e-3, Math.hypot(...local(f)));
+    const len = 0.18 * (state.cell ? state.cell * 44 : 1) / scale;
+    let a;
+    if (to3d) {
+      const tip = to3d([c[0] + dot(f, B.right) * len, c[1] + dot(f, B.f) * len, c[2] + dot(f, B.up) * len]);
+      a = tip ? Math.atan2(tip[1] - s[1], tip[0] - s[0]) : null;
+    } else a = headingAngle(f);
+    if (a != null) {
+      const grad = mctx.createRadialGradient(s[0], s[1], 0, s[0], s[1], 24);
+      grad.addColorStop(0, 'rgb(255 255 255 / .55)');
+      grad.addColorStop(1, 'rgb(255 255 255 / 0)');
+      mctx.fillStyle = grad;
+      mctx.beginPath();
+      mctx.moveTo(s[0], s[1]);
+      mctx.arc(s[0], s[1], 24, a - 0.55, a + 0.55);
+      mctx.closePath();
+      mctx.fill();
     }
-    mctx.fillStyle = state.tracking ? '#fff' : '#d64545';
-    mctx.beginPath();
-    mctx.arc(x, y, 4, 0, 2 * Math.PI);
-    mctx.fill();
   }
+  mctx.fillStyle = state.tracking ? '#fff' : '#d64545';
+  mctx.strokeStyle = '#246bfd';
+  mctx.lineWidth = 2;
+  mctx.beginPath();
+  mctx.arc(s[0], s[1], 4, 0, 2 * Math.PI);
+  mctx.fill();
+  mctx.stroke();
 }
 
 function updateStatus() {

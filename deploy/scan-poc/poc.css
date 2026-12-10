@@ -67,8 +67,9 @@ button, a.primary { font: inherit; cursor: pointer; }
 }
 #minimap {
   display: block;
-  width: 150px;
-  height: 150px;
+  width: 168px;
+  height: 168px;
+  touch-action: none;
   border-radius: 14px;
   background: rgb(16 17 18 / .62);
   backdrop-filter: blur(10px);
@@ -79,7 +80,7 @@ button, a.primary { font: inherit; cursor: pointer; }
   position: absolute;
   top: calc(var(--safe-t) + 12px);
   right: 12px;
-  max-width: calc(100% - 186px);
+  max-width: calc(100% - 204px);
   padding: 7px 11px;
   border-radius: 999px;
   background: rgb(16 17 18 / .62);

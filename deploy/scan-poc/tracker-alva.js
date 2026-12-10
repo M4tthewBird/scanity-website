@@ -13,6 +13,7 @@
 const params = new URLSearchParams(location.search);
 const WANT_4K = params.get('res') === '4k';
 const PROC_LONG = Number(params.get('proc')) || 640; // the long side of the picture the SLAM sees
+const CELL = Number(params.get('cell')) || 20;        // one keypoint per this many pixels square (AlvaAR's own: 40)
 
 export function createTracker() {
   const video = document.getElementById('cam');
@@ -44,7 +45,7 @@ export function createTracker() {
     proc.height = ph;
     pctx = proc.getContext('2d', { willReadFrequently: true });
     const { AlvaAR } = await alvaModule;
-    alva = await AlvaAR.Initialize(pw, ph, shortSideFov());
+    alva = await AlvaAR.Initialize(pw, ph, shortSideFov(), CELL);
     loop();
     return { stream, video, width: vw, height: vh };
   }
